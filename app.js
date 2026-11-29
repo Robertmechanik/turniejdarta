@@ -1,11 +1,12 @@
 let players = [];
 let currentGroups = [];
 let bracketRounds = [];
+let playoffConfig = {};
+
 
 const excelFile = document.getElementById('excelFile');
 excelFile.addEventListener('change', (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
+  const file = event.target.files?.[0]; if (!file) return;
   if (!window.XLSX) { alert('Nie udało się załadować biblioteki Excel. Sprawdź połączenie z internetem.'); return; }
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -13,85 +14,62 @@ excelFile.addEventListener('change', (event) => {
       const workbook = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
-      const normalize = (s) => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const normalize = s => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
       players = rows.map(row => {
-        const keys = Object.keys(row);
-        const get = (...names) => { const key = keys.find(k => names.includes(normalize(k))); return key ? String(row[key]).trim() : ''; };
-        const first = get('imie'); const last = get('nazwisko'); const cls = get('klasa');
-        return first && last ? `${first} ${last}${cls ? ` (${cls})` : ''}` : '';
+        const keys=Object.keys(row); const get=(...names)=>{const key=keys.find(k=>names.includes(normalize(k)));return key?String(row[key]).trim():'';};
+        const first=get('imie'),last=get('nazwisko'),cls=get('klasa'); return first&&last?`${first} ${last}${cls?` (${cls})`:''}`:'';
       }).filter(Boolean);
-      document.getElementById('fileStatus').textContent = `Wczytano z pliku ${file.name}: ${players.length} zawodników.`;
-      document.getElementById('stats').textContent = '';
-      document.getElementById('groupsContainer').innerHTML = '';
-      document.getElementById('qualifierPanel').classList.add('hidden');
-      document.getElementById('playoffContainer').innerHTML = '';
-      if (!players.length) alert('Plik odczytano, ale nie znaleziono wierszy z kolumnami Imię i Nazwisko.');
-    } catch (err) { console.error(err); alert('Nie udało się odczytać pliku. Sprawdź arkusz i nagłówki kolumn.'); }
-  };
-  reader.readAsArrayBuffer(file);
+      document.getElementById('fileStatus').textContent=`Wczytano z pliku ${file.name}: ${players.length} zawodników.`;
+      document.getElementById('stats').textContent='';document.getElementById('groupsContainer').innerHTML='';
+      document.getElementById('qualifierPanel').classList.add('hidden');document.getElementById('playoffContainer').innerHTML='';currentGroups=[];bracketRounds=[];
+      if(!players.length)alert('Nie znaleziono wierszy z kolumnami Imię i Nazwisko.');
+    } catch(err){console.error(err);alert('Nie udało się odczytać pliku. Sprawdź arkusz i nagłówki.');}
+  }; reader.readAsArrayBuffer(file);
 });
-
-function shuffle(array){ for(let i=array.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]];} }
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+function groupLegTarget(){return Math.max(1,Number(document.getElementById('groupLegs').value)||1);}
 function generateGroups(){
   if(!players.length){alert('Najpierw wczytaj plik Excel.');return;}
-  const groupCount = Number(document.getElementById('groups').value);
-  const advance = Number(document.getElementById('advance').value);
-  const boards = Number(document.getElementById('boards').value);
-  if(!Number.isInteger(groupCount)||groupCount<1||groupCount>26){alert('Liczba grup musi wynosić od 1 do 26.');return;}
-  if(!Number.isInteger(advance)||advance<1){alert('Liczba awansujących z grupy musi być większa od zera.');return;}
-  if(advance*groupCount>players.length){alert(`Wybrano ${groupCount} grup i ${advance} awansujących z każdej (łącznie ${groupCount*advance}), ale jest tylko ${players.length} zawodników.`);return;}
-  const pool=[...players];shuffle(pool);currentGroups=Array.from({length:groupCount},()=>[]);
-  pool.forEach((p,i)=>currentGroups[i%groupCount].push(p));
-  let html='';
-  currentGroups.forEach((group,i)=>{const letter=String.fromCharCode(65+i);html+=`<div class="grupa"><h3>Grupa ${letter}</h3><ol>${group.map(p=>`<li>${escapeHtml(p)}</li>`).join('')}</ol></div>`;});
-  document.getElementById('groupsContainer').innerHTML=html;
-  document.getElementById('stats').innerHTML=`Zawodników: <b>${players.length}</b> | Grup: <b>${groupCount}</b> | Awans: <b>${advance} / grupę</b> | Tarcze: <b>${boards}</b>`;
-  document.getElementById('playoffContainer').innerHTML='';
-  renderQualifierChoices(advance);
-  document.getElementById('qualifierPanel').classList.remove('hidden');
-  document.getElementById('qualifierPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  const count=Number(document.getElementById('groups').value),advance=Number(document.getElementById('advance').value),boards=Number(document.getElementById('boards').value);
+  if(!Number.isInteger(count)||count<1||count>26){alert('Liczba grup musi być od 1 do 26.');return;}
+  if(!Number.isInteger(advance)||advance<1||advance*count>players.length){alert('Sprawdź liczbę awansujących: nie może być większa niż liczba zawodników w grupach.');return;}
+  if(!validLegSettings()){alert('Ustaw wszystkie progi legów na liczby całkowite większe od zera.');return;}
+  const pool=[...players];shuffle(pool);currentGroups=Array.from({length:count},()=>({players:[],matches:[]}));
+  pool.forEach((p,i)=>currentGroups[i%count].players.push(p));
+  if(advance>Math.min(...currentGroups.map(g=>g.players.length))){alert('Liczba awansujących z grupy jest większa niż liczba zawodników w najmniejszej grupie. Zmniejsz awans lub liczbę grup.');currentGroups=[];return;}
+  currentGroups.forEach(g=>{for(let a=0;a<g.players.length;a++)for(let b=a+1;b<g.players.length;b++)g.matches.push({a:g.players[a],b:g.players[b],sa:'',sb:''});});
+  renderGroups();renderQualifierChoices(advance,false);document.getElementById('stats').innerHTML=`Zawodników: <b>${players.length}</b> | Grup: <b>${count}</b> | Awans: <b>${advance} / grupę</b> | Tarcze: <b>${boards}</b> | Mecz grupowy: do <b>${groupLegTarget()}</b> legów`;
+  document.getElementById('playoffContainer').innerHTML='';document.getElementById('qualifierPanel').classList.remove('hidden');
 }
-function renderQualifierChoices(advance){
-  let html='';
-  currentGroups.forEach((group,index)=>{
-    const letter=String.fromCharCode(65+index);
-    html+=`<div class="qualifier-group"><h3>Grupa ${letter}</h3>`;
-    for(let n=0;n<advance;n++){
-      html+=`<label>Awansujący ${n+1}: <select class="qualifier-select" data-group="${index}" data-slot="${n}">${group.map(p=>`<option value="${escapeAttr(p)}" ${n===0?'selected':''}>${escapeHtml(p)}</option>`).join('')}</select></label>`;
-    }
-    html+='</div>';
-  });
-  document.getElementById('qualifiers').innerHTML=html;
+function groupStandings(group){
+  const target=groupLegTarget();const rows=group.players.map(p=>({p,played:0,wins:0,losses:0,legsFor:0,legsAgainst:0,points:0}));const map=new Map(rows.map(r=>[r.p,r]));
+  group.matches.forEach(m=>{if(m.sa===''||m.sb==='')return;const a=Number(m.sa),b=Number(m.sb);if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>target||b>target||a===b||Math.max(a,b)!==target)return;const ra=map.get(m.a),rb=map.get(m.b);ra.played++;rb.played++;ra.legsFor+=a;ra.legsAgainst+=b;rb.legsFor+=b;rb.legsAgainst+=a;if(a>b){ra.wins++;ra.points+=3;rb.losses++;}else{rb.wins++;rb.points+=3;ra.losses++;}});
+  return rows.sort((a,b)=>b.points-a.points||(b.legsFor-b.legsAgainst)-(a.legsFor-a.legsAgainst)||b.legsFor-a.legsFor||a.p.localeCompare(b.p,'pl'));
 }
+function renderGroups(){
+  const container=document.getElementById('groupsContainer');let html='';
+  currentGroups.forEach((g,idx)=>{const letter=groupLetter(idx),table=groupStandings(g);html+=`<section class="grupa"><button class="group-toggle" onclick="toggleGroup(${idx})"><span>Grupa ${letter}</span><span id="groupArrow${idx}">▼ Pokaż mecze</span></button><div class="group-content hidden" id="groupContent${idx}"><h4>Tabela</h4><table class="group-table"><thead><tr><th>#</th><th>Zawodnik</th><th>M</th><th>W</th><th>Pts</th><th>Leg +/−</th></tr></thead><tbody>${table.map((r,n)=>`<tr><td>${n+1}</td><td>${escapeHtml(r.p)}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.points}</td><td>${r.legsFor}/${r.legsAgainst}</td></tr>`).join('')}</tbody></table><h4>Mecze (do ${groupLegTarget()} legów)</h4><div class="group-matches">${g.matches.map((m,mi)=>groupMatchHTML(idx,mi,m)).join('')}</div></div></section>`;});
+  container.innerHTML=html;
+}
+function groupMatchHTML(gi,mi,m){const target=groupLegTarget(),complete=isGroupMatchComplete(m,target),winner=complete?(Number(m.sa)>Number(m.sb)?m.a:m.b):'';return `<div class="group-match"><div class="match-name">${escapeHtml(m.a)} <b>vs</b> ${escapeHtml(m.b)}</div><div class="score-fields"><input type="number" min="0" max="${target}" value="${escapeAttr(m.sa)}" onchange="setGroupScore(${gi},${mi},'sa',this.value)" aria-label="Legi ${escapeAttr(m.a)}" ${complete?'disabled':''}><span class="score-sep">:</span><input type="number" min="0" max="${target}" value="${escapeAttr(m.sb)}" onchange="setGroupScore(${gi},${mi},'sb',this.value)" aria-label="Legi ${escapeAttr(m.b)}" ${complete?'disabled':''}></div><div class="match-status">${winner?`Wygrana: ${escapeHtml(winner)}`:'Nie rozegrano / wynik niekompletny'}</div></div>`;}
+function isGroupMatchComplete(m,target){if(m.sa===''||m.sb==='')return false;const a=Number(m.sa),b=Number(m.sb);return Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a<=target&&b<=target&&a!==b&&Math.max(a,b)===target;}
+function setGroupScore(gi,mi,key,value){const target=groupLegTarget();const num=value===''?'':Number(value);if(num!==''&&(!Number.isInteger(num)||num<0||num>target)){alert(`Wynik musi być od 0 do ${target}.`);return;}const m=currentGroups[gi]?.matches[mi];if(!m)return;m[key]=num;renderGroups();renderQualifierChoices(Number(document.getElementById('advance').value)||1,true);}
+function toggleGroup(i){const el=document.getElementById(`groupContent${i}`);el.classList.toggle('hidden');document.getElementById(`groupArrow${i}`).textContent=el.classList.contains('hidden')?'▼ Pokaż mecze':'▲ Ukryj mecze';}
+function renderQualifierChoices(advance,preserve=false){const previous=preserve?[...document.querySelectorAll('.qualifier-select')].map(s=>({group:s.dataset.group,slot:s.dataset.slot,value:s.value})):[];let html='';currentGroups.forEach((g,idx)=>{const letter=groupLetter(idx),ranked=groupStandings(g);html+=`<div class="qualifier-group"><h3>Grupa ${letter}</h3>`;for(let n=0;n<advance;n++){const saved=previous.find(x=>x.group===String(idx)&&x.slot===String(n))?.value;const suggested=(saved&&g.players.includes(saved)?saved:ranked[n]?.p)||g.players[0]||'';html+=`<label>Awansujący ${n+1}: <select class="qualifier-select" data-group="${idx}" data-slot="${n}">${g.players.map(p=>`<option value="${escapeAttr(p)}" ${p===suggested?'selected':''}>${escapeHtml(p)}</option>`).join('')}</select></label>`;}html+=`<p class="qualifier-note">Propozycja na podstawie tabeli – możesz ją zmienić ręcznie.</p></div>`;});document.getElementById('qualifiers').innerHTML=html;}
 function generatePlayoff(){
-  const selections=[...document.querySelectorAll('.qualifier-select')].map(s=>s.value);
-  if(!selections.length){alert('Brak zawodników zakwalifikowanych do Playoff.');return;}
-  if(new Set(selections).size!==selections.length){alert('Ten sam zawodnik został wybrany więcej niż raz. Sprawdź awansujących.');return;}
-  const entrants=[...selections];shuffle(entrants);
-  let size=1;while(size<entrants.length)size*=2;
-  const padded=[...entrants];while(padded.length<size)padded.push(null);
-  bracketRounds=[];
-  const first=[];
-  for(let i=0;i<size/2;i++)first.push({p1:padded[i]||null,p2:padded[size-1-i]||null,s1:'',s2:'',winner:null});
-  bracketRounds.push(first);
-  while(bracketRounds[bracketRounds.length-1].length>1){const prev=bracketRounds[bracketRounds.length-1];bracketRounds.push(Array.from({length:prev.length/2},()=>({p1:null,p2:null,s1:'',s2:'',winner:null})));}
-  updateBracket();
-  document.getElementById('playoffContainer').scrollIntoView({behavior:'smooth',block:'start'});
+  const selections=[...document.querySelectorAll('.qualifier-select')].map(s=>s.value);if(!selections.length){alert('Nie wybrano awansujących.');return;}if(new Set(selections).size!==selections.length){alert('Ten sam zawodnik wybrany więcej niż raz.');return;}
+  const selectedSize=Number(document.getElementById('bracketFormat').value),capacity=selectedSize*2;if(selections.length>capacity){alert(`Wybrano ${selections.length} zawodników, ale format ${stageLabel(selectedSize)} pomieści maksymalnie ${capacity}. Wybierz większą drabinkę.`);return;}
+  const entrants=[...selections];shuffle(entrants);const padded=[...entrants];while(padded.length<capacity)padded.push(null);bracketRounds=[];const first=[];for(let i=0;i<capacity/2;i++)first.push({p1:padded[i]||null,p2:padded[capacity-1-i]||null,s1:'',s2:'',winner:null});bracketRounds.push(first);while(bracketRounds.at(-1).length>1){const prev=bracketRounds.at(-1);bracketRounds.push(Array.from({length:prev.length/2},()=>({p1:null,p2:null,s1:'',s2:'',winner:null})));}
+  playoffConfig={legs:{64:Number(document.getElementById('legs64').value),32:Number(document.getElementById('legs32').value),16:Number(document.getElementById('legs16').value),8:Number(document.getElementById('legs8').value),4:Number(document.getElementById('legs4').value),2:Number(document.getElementById('legs2').value),1:Number(document.getElementById('legs1').value)}};updateBracket();document.getElementById('playoffContainer').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function updateBracket(){
-  // Propagate winners and bye players from round to round; scores are best interpreted as legs/points, ties do not advance.
-  for(let r=0;r<bracketRounds.length;r++){
-    const round=bracketRounds[r];
-    round.forEach(m=>{m.winner=null;if(m.p1&&!m.p2)m.winner=m.p1;else if(m.p2&&!m.p1)m.winner=m.p2;else if(m.p1&&m.p2&&m.s1!==''&&m.s2!==''&&Number(m.s1)!==Number(m.s2))m.winner=Number(m.s1)>Number(m.s2)?m.p1:m.p2;});
-    if(r<bracketRounds.length-1){const next=bracketRounds[r+1];round.forEach((m,i)=>{const target=next[Math.floor(i/2)];if(i%2===0)target.p1=m.winner;else target.p2=m.winner;});}
-  }
-  let html='<div class="panel playoff"><h2>🏆 Drabinka Playoff</h2><p class="info">Wpisz wyniki meczów. Zwycięzca przechodzi automatycznie do następnej rundy. Przy remisie zwycięzca nie jest wyłaniany.</p><div class="bracket">';
-  bracketRounds.forEach((round,r)=>{const roundName=roundNameFor(r,bracketRounds.length);html+=`<div class="round"><h3>${roundName}</h3>`;round.forEach((m,i)=>{html+=`<div class="match"><div class="match-label">Mecz ${i+1}</div>${playerRow(m.p1,m.s1,'s1',r,i)}${playerRow(m.p2,m.s2,'s2',r,i)}${m.winner?`<div class="info winner">➡ Awans: ${escapeHtml(m.winner)}</div>`:(m.p1&&m.p2&&m.s1!==''&&m.s2!==''&&Number(m.s1)===Number(m.s2)?'<div class="info">Remis – wpisz rozstrzygający wynik</div>':'')}</div>`;});html+='</div>';});html+='</div></div>';
-  const champion=bracketRounds.length&&bracketRounds.at(-1)[0]?.winner;if(champion)html+=`<div class="champion">🥇 Zwycięzca turnieju: ${escapeHtml(champion)}</div>`;
-  document.getElementById('playoffContainer').innerHTML=html;
-}
-function playerRow(player,score,key,r,i){if(!player)return `<div class="player-row loser"><span>— wolny los —</span></div>`;return `<div class="player-row ${bracketRounds[r][i].winner===player?'winner':''}"><span>${escapeHtml(player)}</span><input type="number" min="0" step="1" value="${score}" aria-label="Wynik ${escapeAttr(player)}" onchange="setScore(${r},${i},'${key}',this.value)"></div>`;}
-function setScore(r,i,key,value){bracketRounds[r][i][key]=value;updateBracket();}
-function roundNameFor(r,total){const remaining=total-r;const names={1:'Finał',2:'Półfinały',3:'Ćwierćfinały',4:'1/8 finału',5:'1/16 finału'};return names[remaining]||`Runda ${r+1}`;}
-function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function escapeAttr(value){return escapeHtml(value);}
+function updateBracket(){for(let r=0;r<bracketRounds.length;r++){bracketRounds[r].forEach(m=>{m.winner=null;const legs=roundLegs(r,bracketRounds.length);if(m.p1&&!m.p2)m.winner=m.p1;else if(m.p2&&!m.p1)m.winner=m.p2;else if(m.p1&&m.p2&&m.s1!==''&&m.s2!==''&&Number(m.s1)!==Number(m.s2)&&Math.max(Number(m.s1),Number(m.s2))===legs)m.winner=Number(m.s1)>Number(m.s2)?m.p1:m.p2;});if(r<bracketRounds.length-1){const next=bracketRounds[r+1];bracketRounds[r].forEach((m,i)=>{const target=next[Math.floor(i/2)];if(i%2===0)target.p1=m.winner;else target.p2=m.winner;});}}
+  let html=`<div class="panel playoff"><h2>🏆 Drabinka Playoff</h2><p class="info">Wpisuj wynik w legach. Mecz kończy się, gdy zawodnik osiągnie ustawiony limit legów. Zwycięzca przechodzi automatycznie dalej.</p><div class="bracket">`;bracketRounds.forEach((round,r)=>{const name=roundNameFor(r,bracketRounds.length);html+=`<div class="round"><h3>${name} (do ${roundLegs(r,bracketRounds.length)})</h3>`;round.forEach((m,i)=>{html+=`<div class="match"><div class="match-label">Mecz ${i+1}</div>${playerRow(m.p1,m.s1,'s1',r,i)}${playerRow(m.p2,m.s2,'s2',r,i)}${m.winner?`<div class="info winner">➡ Awans: ${escapeHtml(m.winner)}</div>`:''}</div>`;});html+='</div>';});html+='</div></div>';const champ=bracketRounds.at(-1)?.[0]?.winner;if(champ)html+=`<div class="champion">🥇 Zwycięzca turnieju: ${escapeHtml(champ)}</div>`;document.getElementById('playoffContainer').innerHTML=html;}
+function playerRow(player,score,key,r,i){if(!player)return `<div class="player-row loser"><span>— wolny los —</span></div>`;const target=roundLegs(r,bracketRounds.length),match=bracketRounds[r][i],completed=match.winner!==null;return `<div class="player-row ${match.winner===player?'winner':''}"><span>${escapeHtml(player)}</span><input type="number" min="0" max="${target}" step="1" value="${escapeAttr(score)}" aria-label="Legi ${escapeAttr(player)}" onchange="setScore(${r},${i},'${key}',this.value)" ${completed?'disabled':''}></div>`;}
+function setScore(r,i,key,value){const max=roundLegs(r,bracketRounds.length),n=value===''?'':Number(value);if(n!==''&&(!Number.isInteger(n)||n<0||n>max)){alert(`Wynik musi być od 0 do ${max} legów.`);return;}bracketRounds[r][i][key]=n;updateBracket();}
+function roundLegs(r,total){const matches=bracketRounds[r]?.length||1;const key=matches>=64?'64':matches>=32?'32':matches>=16?'16':matches>=8?'8':matches>=4?'4':matches>=2?'2':'1';const id={64:'legs64',32:'legs32',16:'legs16',8:'legs8',4:'legs4',2:'legs2',1:'legs1'}[key];return playoffConfig.legs?.[key]||Number(document.getElementById(id).value)||1;}
+function roundNameFor(r,total){const matchCount=bracketRounds[r]?.length||1;const labels={64:'1/64 finału',32:'1/32 finału',16:'1/16 finału',8:'1/8 finału',4:'Ćwierćfinały',2:'Półfinały',1:'Finał'};return labels[matchCount]||`Runda ${r+1}`;}
+function stageLabel(size){return size===64?'1/64 finału (128 miejsc)':size===32?'1/32 finału (64 miejsca)':'1/16 finału (32 miejsca)';}
+function groupLetter(i){return String.fromCharCode(65+i);}
+function validLegSettings(){return ['groupLegs','legs64','legs32','legs16','legs8','legs4','legs2','legs1'].every(id=>Number.isInteger(Number(document.getElementById(id).value))&&Number(document.getElementById(id).value)>=1);}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function escapeAttr(v){return escapeHtml(v);}
