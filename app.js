@@ -22,8 +22,6 @@ async function initializeSupabase() {
             throw new Error('Biblioteka Supabase nie została załadowana.');
         }
 
-        // Utworzenie klienta nie wymaga publicznego odczytu tabel.
-        // Dzięki temu tryb incognito nie jest blokowany przez RLS tabeli tournaments.
         supabaseClient = window.supabase.createClient(
             config.supabase.url,
             config.supabase.key,
@@ -51,7 +49,6 @@ async function initializeSupabase() {
     }
 }
 
-// Formularze czekają na utworzenie klienta Supabase.
 const supabaseReady = initializeSupabase();
 
 
@@ -70,7 +67,6 @@ function openPanel(panelId) {
         target.classList.remove('hidden');
     }
 
-    // Widok główny pozostaje dostępny po kliknięciu Menu.
     const home = document.querySelector('.welcome-panel');
 
     if (home) {
@@ -691,10 +687,9 @@ function escapeAttr(v) {
 // REJESTRACJA ZAWODNIKÓW - SUPABASE
 // ==========================================
 
-// ID istniejącego turnieju w bazie Supabase.
+// ID istniejącego turnieju testowego - pozostawiony bez zmian.
 const TOURNAMENT_ID = 'c3f74d02-4953-43d0-ad9d-345a0b61ee64';
 
-// Wysyłanie formularza zgłoszeniowego.
 document.getElementById('registrationForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -724,14 +719,12 @@ document.getElementById('registrationForm')?.addEventListener('submit', async (e
 
         feedback.textContent = 'Wysyłanie zgłoszenia...';
 
-        // Czekamy na zakończenie inicjalizacji Supabase.
         const connected = await supabaseReady;
 
         if (!connected || !supabaseClient) {
             throw new Error('Brak połączenia z bazą danych. Spróbuj ponownie.');
         }
 
-        // Wywołanie funkcji SQL tworzącej zawodnika i zgłoszenie.
         const { data, error } = await supabaseClient.rpc(
             'submit_registration',
             {
@@ -816,13 +809,15 @@ async function verifyRefereePermission() {
     }
 
     showRefereeAdmin();
+
+    // Po zalogowaniu odtwarzamy listę turniejów oraz dotychczasowe dane.
+    await loadTournaments();
     await loadApprovedPlayers();
     await loadRegistrationRequests();
 
     return true;
 }
 
-// Logowanie e-mail + hasło.
 document.getElementById('refereeLoginForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -863,7 +858,6 @@ document.getElementById('refereeLoginForm')?.addEventListener('submit', async (e
     }
 });
 
-// Wylogowanie.
 async function refereeLogout() {
     if (!supabaseClient) return;
 
@@ -878,7 +872,6 @@ async function refereeLogout() {
     showRefereeLogin('Wylogowano z panelu sędziego.');
 }
 
-// Pobranie zgłoszeń oczekujących na decyzję.
 async function loadRegistrationRequests() {
     const container = document.getElementById('registrationAdminList');
     if (!container) return;
@@ -937,7 +930,6 @@ async function loadRegistrationRequests() {
     }).join('');
 }
 
-// Zatwierdzenie zgłoszenia.
 async function approveRegistration(id) {
     if (!confirm('Czy zatwierdzić zgłoszenie zawodnika?')) return;
 
@@ -960,7 +952,6 @@ async function approveRegistration(id) {
     alert('Zawodnik został zatwierdzony.');
 }
 
-// Odrzucenie zgłoszenia.
 async function rejectRegistration(id) {
     if (!confirm('Czy na pewno odrzucić zgłoszenie?')) return;
 
@@ -982,7 +973,6 @@ async function rejectRegistration(id) {
     alert('Zgłoszenie zostało odrzucone.');
 }
 
-// Lista zatwierdzonych zawodników dla generatora grup.
 async function loadApprovedPlayers() {
     const { data, error } = await supabaseClient
         .from('registrations')
@@ -1010,3 +1000,160 @@ async function loadApprovedPlayers() {
         status.textContent = `Zatwierdzeni zawodnicy: ${players.length}`;
     }
 }
+
+
+// ==========================================
+// ZARZĄDZANIE TURNIEJAMI
+// ==========================================
+
+function showCreateTournamentForm() {
+    document.getElementById('createTournamentFormContainer')
+        ?.classList.remove('hidden');
+}
+
+function hideCreateTournamentForm() {
+    document.getElementById('createTournamentFormContainer')
+        ?.classList.add('hidden');
+}
+
+async function loadTournaments() {
+    const container = document.getElementById('tournamentsList');
+    if (!container || !supabaseClient) return;
+
+    container.textContent = 'Ładowanie turniejów...';
+
+    const { data, error } = await supabaseClient
+        .from('tournaments')
+        .select(`
+            id,
+            name,
+            status,
+            max_players,
+            registration_open,
+            registration_start,
+            registration_deadline,
+            tournament_date
+        `)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error('Pobieranie turniejów:', error);
+        container.textContent =
+            'Błąd pobierania turniejów: ' + error.message;
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        container.innerHTML = '<p>Nie utworzono jeszcze żadnego turnieju.</p>';
+        return;
+    }
+
+    const formatDate = value => {
+        if (!value) return 'Nie ustawiono';
+
+        return new Date(value).toLocaleString('pl-PL', {
+            dateStyle: 'short',
+            timeStyle: 'short'
+        });
+    };
+
+    const statusNames = {
+        registration: 'Zapisy',
+        active: 'W trakcie',
+        finished: 'Zakończony'
+    };
+
+    container.innerHTML = data.map(t => `
+        <div class="notice">
+            <h3>${escapeHtml(t.name)}</h3>
+            <p>Status: ${escapeHtml(statusNames[t.status] || t.status)}</p>
+            <p>Rozpoczęcie zapisów: ${formatDate(t.registration_start)}</p>
+            <p>Zakończenie zapisów: ${formatDate(t.registration_deadline)}</p>
+            <p>Data turnieju: ${formatDate(t.tournament_date)}</p>
+            <p>Limit zawodników: ${t.max_players ?? 'Bez limitu'}</p>
+            <p>Zapisy: ${t.registration_open ? 'Otwarte' : 'Zamknięte'}</p>
+            <p class="info">ID: ${escapeHtml(t.id)}</p>
+        </div>
+    `).join('');
+}
+
+document.getElementById('createTournamentForm')
+    ?.addEventListener('submit', async e => {
+        e.preventDefault();
+
+        const form = e.currentTarget;
+        const feedback = document.getElementById('createTournamentFeedback');
+        const button = form.querySelector('button[type="submit"]');
+
+        const f = new FormData(form);
+
+        const name = String(f.get('name') || '').trim();
+        const start = String(f.get('registration_start') || '');
+        const deadline = String(f.get('registration_deadline') || '');
+        const tournamentDate = String(f.get('tournament_date') || '');
+        const maxPlayersValue = String(f.get('max_players') || '');
+
+        if (!name || !start || !deadline || !tournamentDate) {
+            feedback.textContent = 'Uzupełnij wszystkie wymagane pola.';
+            return;
+        }
+
+        const startDate = new Date(start);
+        const deadlineDate = new Date(deadline);
+        const tournamentDateValue = new Date(tournamentDate);
+
+        if ([startDate, deadlineDate, tournamentDateValue].some(d => Number.isNaN(d.getTime()))) {
+            feedback.textContent = 'Podano nieprawidłową datę.';
+            return;
+        }
+
+        if (deadlineDate <= startDate) {
+            feedback.textContent =
+                'Zakończenie zapisów musi być późniejsze niż ich rozpoczęcie.';
+            return;
+        }
+
+        if (tournamentDateValue < startDate) {
+            feedback.textContent =
+                'Data turnieju nie może być wcześniejsza niż rozpoczęcie zapisów.';
+            return;
+        }
+
+        const maxPlayers = maxPlayersValue ? Number(maxPlayersValue) : null;
+
+        if (maxPlayers !== null &&
+            (!Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 1000)) {
+            feedback.textContent = 'Limit musi być liczbą całkowitą od 2 do 1000.';
+            return;
+        }
+
+        try {
+            button.disabled = true;
+            feedback.textContent = 'Tworzenie turnieju...';
+
+            const { error } = await supabaseClient
+                .from('tournaments')
+                .insert({
+                    name,
+                    registration_start: startDate.toISOString(),
+                    registration_deadline: deadlineDate.toISOString(),
+                    tournament_date: tournamentDateValue.toISOString(),
+                    max_players: maxPlayers
+                });
+
+            if (error) throw error;
+
+            feedback.textContent = 'Turniej został utworzony pomyślnie!';
+            form.reset();
+            hideCreateTournamentForm();
+            await loadTournaments();
+
+        } catch (error) {
+            console.error('Tworzenie turnieju:', error);
+            feedback.textContent =
+                'Nie udało się utworzyć turnieju: ' + error.message;
+
+        } finally {
+            button.disabled = false;
+        }
+    });
