@@ -1,7 +1,16 @@
-// Konfiguracja front-endu. Nie umieszczaj tutaj haseł ani kluczy prywatnych.
+// Konfiguracja front-endu.
+// Nie umieszczaj tutaj haseł ani kluczy prywatnych.
+
 window.TURNIEJ_CONFIG = {
   appName: 'Turniej Darta',
   schoolName: 'Zespół Szkół Zawodowych Nr 1 im. Jana Pawła II w Dębicy',
+
   databaseConnected: false,
-  refereePinDemo: '1234' // Tylko demonstracja lokalna; po wdrożeniu bazy usuniemy PIN z front-endu.
+
+  refereePinDemo: '1234',
+
+  supabase: {
+    url: 'https://ovrvtjzveeemolexlzyr.supabase.co',
+    key: 'TU_WKLEJ_SWÓJ_KLUCZ_PUBLISHABLE'
+  }
 };
