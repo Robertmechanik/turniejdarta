@@ -3,330 +3,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Turniej Darta ZSZ Nr 1 Dębica</title>
-
+<link rel="stylesheet" href="style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
-<style>
-
-*{
-    box-sizing:border-box;
-}
-
-body{
-    margin:0;
-    font-family:Segoe UI,Arial,sans-serif;
-    background:#111827;
-    color:white;
-}
-
-header{
-    display:flex;
-    align-items:center;
-    gap:20px;
-    padding:20px;
-    background:#0b4f96;
-}
-
-.logo{
-    width:100px;
-    height:100px;
-    border-radius:50%;
-    background:white;
-    object-fit:contain;
-}
-
-.title h1{
-    margin:0;
-}
-
-.title p{
-    margin:5px 0;
-}
-
-.container{
-    max-width:1400px;
-    margin:auto;
-    padding:20px;
-}
-
-.panel{
-    background:#1f2937;
-    padding:20px;
-    border-radius:15px;
-    margin-bottom:20px;
-}
-
-input{
-    padding:10px;
-    border:none;
-    border-radius:10px;
-    margin:5px;
-}
-
-button{
-    padding:12px 20px;
-    border:none;
-    border-radius:10px;
-    background:#f3c623;
-    cursor:pointer;
-    font-weight:bold;
-}
-
-button:hover{
-    background:#ffdc52;
-}
-
-.grupy{
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
-    gap:15px;
-}
-
-.grupa{
-    background:#1f2937;
-    border:1px solid #334155;
-    border-radius:15px;
-    padding:15px;
-}
-
-.grupa h3{
-    margin-top:0;
-    color:#f3c623;
-}
-
-.grupa li{
-    margin-bottom:5px;
-}
-
-.info{
-    margin-top:10px;
-    color:#d1d5db;
-}
-
-</style>
 </head>
-
 <body>
-
 <header>
-
-<img src="logo.png" class="logo" alt="Logo szkoły">
-
-<div class="title">
-<h1>🏆 Turniej Darta</h1>
-<p>Zespół Szkół Zawodowych Nr 1 im. Jana Pawła II w Dębicy</p>
-</div>
-
+  <img src="logo.png" class="logo" alt="Logo szkoły" onerror="this.style.display='none'">
+  <div class="title"><h1>🏆 Turniej Darta</h1><p>Zespół Szkół Zawodowych Nr 1 im. Jana Pawła II w Dębicy</p></div>
 </header>
-
-<div class="container">
-
-<div class="panel">
-
-<h2>Import zawodników z Excela</h2>
-
-<input type="file" id="excelFile">
-
-<br><br>
-
-<label>Liczba grup:</label>
-<input type="number" id="groups" value="4" min="1">
-
-<label>Awans z grupy:</label>
-<input type="number" id="advance" value="2" min="1">
-
-<label>Liczba tarcz:</label>
-<input type="number" id="boards" value="4" min="1">
-
-<button onclick="generateGroups()">
-🎯 Losuj grupy
-</button>
-
-<div id="stats" class="info"></div>
-
-</div>
-
-<div id="groupsContainer" class="grupy"></div>
-
-</div>
-
-<script>
-
-let players=[];
-
-document.getElementById('excelFile')
-.addEventListener('change', function(e){
-
-const file=e.target.files[0];
-
-const reader=new FileReader();
-
-reader.onload=function(evt){
-
-const data=new Uint8Array(evt.target.result);
-
-const workbook=XLSX.read(data,{
-type:'array'
-});
-
-const sheet=
-workbook.Sheets[
-workbook.SheetNames[0]
-];
-
-const rows=
-XLSX.utils.sheet_to_json(sheet);
-
-players=[];
-
-rows.forEach(row=>{
-
-let name='';
-
-if(row['Imię'] && row['Nazwisko']){
-
-name=
-row['Imię'] +
-' ' +
-row['Nazwisko'];
-
-if(row['Klasa']){
-
-name +=
-' (' +
-row['Klasa'] +
-')';
-}
-}
-
-if(name){
-players.push(name);
-}
-
-});
-
-alert(
-'Wczytano: ' +
-players.length +
-' zawodników'
-);
-
-};
-
-reader.readAsArrayBuffer(file);
-
-});
-
-function shuffle(arr){
-
-for(let i=arr.length-1;i>0;i--){
-
-const j=
-Math.floor(
-Math.random()*(i+1)
-);
-
-[arr[i],arr[j]]=
-[arr[j],arr[i]];
-
-}
-
-}
-
-function generateGroups(){
-
-if(players.length===0){
-
-alert(
-'Najpierw wczytaj plik Excel.'
-);
-
-return;
-}
-
-shuffle(players);
-
-const groupCount=
-parseInt(
-document.getElementById(
-'groups'
-).value
-);
-
-const groups=[];
-
-for(let i=0;i<groupCount;i++){
-groups.push([]);
-}
-
-players.forEach((p,index)=>{
-
-groups[
-index%groupCount
-].push(p);
-
-});
-
-let html='';
-
-groups.forEach((group,index)=>{
-
-const letter=
-String.fromCharCode(
-65+index
-);
-
-html+=`
-
-<div class="grupa">
-
-<h3>
-Grupa ${letter}
-</h3>
-
-<ol>
-
-${group.map(
-p=>`<li>${p}</li>`
-).join('')}
-
-</ol>
-
-</div>
-
-`;
-
-});
-
-document.getElementById(
-'groupsContainer'
-).innerHTML=html;
-
-const boards=
-document.getElementById(
-'boards'
-).value;
-
-document.getElementById(
-'stats'
-).innerHTML=`
-
-Zawodników:
-<b>${players.length}</b>
-|
-Grup:
-<b>${groupCount}</b>
-|
-Tarcz:
-<b>${boards}</b>
-
-`;
-
-}
-
-</script>
-
+<main class="container">
+  <section class="panel">
+    <h2>Import zawodników z Excela</h2>
+    <input type="file" id="excelFile" accept=".xlsx,.xls,.csv">
+    <div class="settings">
+      <label>Liczba grup:<input type="number" id="groups" value="4" min="1"></label>
+      <label>Awans z grupy:<input type="number" id="advance" value="2" min="1"></label>
+      <label>Liczba tarcz:<input type="number" id="boards" value="4" min="1"></label>
+    </div>
+    <button id="drawGroupsBtn" onclick="generateGroups()">🎯 Losuj grupy</button>
+    <div id="stats" class="info"></div>
+    <div id="fileStatus" class="info"></div>
+  </section>
+  <div id="groupsContainer" class="grupy"></div>
+  <section id="qualifierPanel" class="panel hidden">
+    <h2>Wybór zawodników do Playoff</h2>
+    <p class="info">Po rozegraniu grup wybierz zawodników, którzy awansują. Domyślnie zaznaczeni są pierwsi z listy – zmień wybór zgodnie z wynikami grup.</p>
+    <div id="qualifiers"></div>
+    <button onclick="generatePlayoff()">🏆 Generuj drabinkę Playoff</button>
+  </section>
+  <section id="playoffContainer"></section>
+</main>
+<script src="app.js"></script>
 </body>
 </html>
