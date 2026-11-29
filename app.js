@@ -1032,4 +1032,3 @@ async function loadApprovedPlayers() {
         status.textContent = `Zatwierdzeni zawodnicy: ${players.length}`;
     }
 }
-```
