@@ -46,19 +46,119 @@
     <div class="notice"><strong>Widok dla uczestników i projektora</strong><p>Docelowo wyświetli zatwierdzone wyniki, tabele grup i drabinkę Playoff. Bez możliwości edycji.</p></div>
     <div id="publicContent"><p>Tablica publiczna zostanie podłączona do danych turnieju w kolejnym etapie.</p></div>
   </section>
-  <section id="refereePanel" class="panel role-panel hidden">
-    <div class="panel-heading"><h2>🔐 Panel sędziego</h2><button class="secondary" onclick="openPanel('homePanel')">← Menu</button></div>
-    <div class="notice warning-notice"><strong>Uwaga: panel sędziego jest obecnie demonstracyjny.</strong><p>PIN w tej wersji nie stanowi zabezpieczenia. Prawdziwe uprawnienia sędziego zostaną wdrożone po podłączeniu bazy.</p></div>
+
+  
+<section id="refereePanel" class="panel role-panel hidden">
+  <div class="panel-heading">
+    <h2>🔐 Panel sędziego</h2>
+    <button class="secondary" onclick="openPanel('homePanel')">← Menu</button>
+  </div>
+
+  <section id="refereeLogin" class="panel inner-panel">
+    <h2>Logowanie sędziego</h2>
+    <p class="info">Zaloguj się kontem sędziego utworzonym w Supabase.</p>
+
+    <form id="refereeLoginForm" class="registration-form">
+      <label>
+        E-mail
+        <input type="email" name="email" autocomplete="username" required>
+      </label>
+      <label>
+        Hasło
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit">🔐 Zaloguj</button>
+    </form>
+    <div id="refereeLoginFeedback" class="info" aria-live="polite"></div>
+  </section>
+
+  <div id="refereeAdminContent" class="hidden">
+    <div class="panel-heading">
+      <h3>Panel administracyjny</h3>
+      <button class="secondary" onclick="refereeLogout()">Wyloguj</button>
+    </div>
+
     <section class="panel inner-panel">
       <h2>📝 Zgłoszenia online</h2>
-      <p class="info">Zgłoszenia w tej wersji są zapisane lokalnie w tej przeglądarce. Po podłączeniu bazy będą wspólne dla wszystkich urządzeń.</p>
-      <div class="settings">
-        <label>Limit uczestników (0 = bez limitu):<input id="registrationLimit" type="number" min="0" value="0"></label>
-        <label><input id="registrationOpen" type="checkbox" checked> Zapisy otwarte</label>
-        <button type="button" class="secondary" onclick="saveRegistrationSettings()">Zapisz ustawienia zapisów</button>
-      </div>
-      <div id="registrationAdminList"></div>
+      <p class="info">Zatwierdzaj lub odrzucaj zgłoszenia zawodników.</p>
+      <div id="registrationAdminList">Ładowanie zgłoszeń...</div>
     </section>
+
+    <section class="panel inner-panel">
+      <h2>🎯 Ustawienia turnieju</h2>
+      <p class="info">Lista zawodników obejmuje osoby zatwierdzone przez sędziego.</p>
+
+      <div class="settings">
+        <label>Liczba grup:
+          <input type="number" id="groups" value="4" min="1" max="26">
+        </label>
+        <label>Awans z grupy:
+          <input type="number" id="advance" value="2" min="1">
+        </label>
+        <label>Liczba tarcz:
+          <input type="number" id="boards" value="4" min="1">
+        </label>
+        <label>Grupy – do ilu wygranych legów:
+          <input type="number" id="groupLegs" value="2" min="1" max="20">
+        </label>
+      </div>
+
+      <h3>Playoff – format i legi</h3>
+      <div class="settings">
+        <label>Startowa runda:
+          <select id="bracketFormat">
+            <option value="1">Finał (2 miejsca)</option>
+            <option value="2">Półfinał (4 miejsca)</option>
+            <option value="4">Ćwierćfinał (8 miejsc)</option>
+            <option value="8">1/8 finału (16 miejsc)</option>
+            <option value="16">1/16 finału (32 miejsca)</option>
+            <option value="32">1/32 finału (64 miejsca)</option>
+            <option value="64">1/64 finału (128 miejsc)</option>
+          </select>
+        </label>
+        <label>1/64 finału – legi:
+          <input type="number" id="legs64" value="2" min="1" max="20">
+        </label>
+        <label>1/32 finału – legi:
+          <input type="number" id="legs32" value="3" min="1" max="20">
+        </label>
+        <label>1/16 finału – legi:
+          <input type="number" id="legs16" value="3" min="1" max="20">
+        </label>
+        <label>1/8 finału – legi:
+          <input type="number" id="legs8" value="4" min="1" max="20">
+        </label>
+        <label>Ćwierćfinał – legi:
+          <input type="number" id="legs4" value="4" min="1" max="20">
+        </label>
+        <label>Półfinał – legi:
+          <input type="number" id="legs2" value="5" min="1" max="20">
+        </label>
+        <label>Finał – legi:
+          <input type="number" id="legs1" value="6" min="1" max="20">
+        </label>
+      </div>
+
+      <button id="drawGroupsBtn" onclick="generateGroups()">🎯 Losuj grupy</button>
+      <div id="stats" class="info"></div>
+      <div id="fileStatus" class="info"></div>
+    </section>
+
+    <div id="groupsContainer" class="grupy"></div>
+
+    <section id="qualifierPanel" class="panel hidden">
+      <h2>Wybór zawodników do Playoff</h2>
+      <p class="info">Wybierz zawodników awansujących z grup.</p>
+      <div id="qualifiers"></div>
+      <button onclick="generatePlayoff()">🏆 Generuj drabinkę Playoff</button>
+    </section>
+
+    <section id="playoffContainer"></section>
+  </div>
+</section>
+
+  
+    
     <section class="panel inner-panel">
       <h2>Import zawodników z Excela i ustawienia</h2>
       <input type="file" id="excelFile" accept=".xlsx,.xls,.csv">
