@@ -789,3 +789,247 @@ document.getElementById('registrationForm')?.addEventListener('submit', async (e
         if (submitButton) submitButton.disabled = false;
     }
 });
+
+// ==========================================
+// PANEL SĘDZIEGO - SUPABASE AUTH
+// ==========================================
+
+function showRefereeLogin(message = '') {
+    document.getElementById('refereeLogin')?.classList.remove('hidden');
+    document.getElementById('refereeAdminContent')?.classList.add('hidden');
+
+    const feedback = document.getElementById('refereeLoginFeedback');
+    if (feedback) feedback.textContent = message;
+}
+
+function showRefereeAdmin() {
+    document.getElementById('refereeLogin')?.classList.add('hidden');
+    document.getElementById('refereeAdminContent')?.classList.remove('hidden');
+}
+
+async function checkRefereeSession() {
+    const connected = await supabaseReady;
+
+    if (!connected || !supabaseClient) {
+        showRefereeLogin('Brak połączenia z Supabase.');
+        return;
+    }
+
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+    if (sessionError || !sessionData.session) {
+        showRefereeLogin();
+        return;
+    }
+
+    await verifyRefereePermission();
+}
+
+async function verifyRefereePermission() {
+    const { data, error } = await supabaseClient.rpc('is_admin');
+
+    if (error || data !== true) {
+        await supabaseClient.auth.signOut();
+        showRefereeLogin('To konto nie ma uprawnień sędziego.');
+        return false;
+    }
+
+    showRefereeAdmin();
+    await loadApprovedPlayers();
+    await loadRegistrationRequests();
+
+    return true;
+}
+
+// Logowanie e-mail + hasło.
+document.getElementById('refereeLoginForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const form = e.currentTarget;
+    const feedback = document.getElementById('refereeLoginFeedback');
+    const button = form.querySelector('button[type="submit"]');
+
+    const email = String(form.elements.email.value).trim();
+    const password = form.elements.password.value;
+
+    try {
+        button.disabled = true;
+        feedback.textContent = 'Logowanie...';
+
+        const connected = await supabaseReady;
+        if (!connected || !supabaseClient) {
+            throw new Error('Brak połączenia z bazą danych.');
+        }
+
+        const { error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) throw error;
+
+        const authorized = await verifyRefereePermission();
+
+        if (authorized) {
+            feedback.textContent = '';
+        }
+
+    } catch (error) {
+        console.error('Logowanie sędziego:', error);
+        feedback.textContent = error.message || 'Błąd logowania.';
+    } finally {
+        button.disabled = false;
+    }
+});
+
+// Wylogowanie.
+async function refereeLogout() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        alert('Nie udało się wylogować: ' + error.message);
+        return;
+    }
+
+    players = [];
+    showRefereeLogin('Wylogowano z panelu sędziego.');
+}
+
+// Pobranie zgłoszeń oczekujących na decyzję.
+async function loadRegistrationRequests() {
+    const container = document.getElementById('registrationAdminList');
+    if (!container) return;
+
+    container.textContent = 'Ładowanie zgłoszeń...';
+
+    const { data, error } = await supabaseClient
+        .from('registrations')
+        .select(`
+            id,
+            status,
+            submitted_at,
+            player:players (
+                id,
+                first_name,
+                last_name,
+                class_name,
+                nickname
+            )
+        `)
+        .eq('tournament_id', TOURNAMENT_ID)
+        .eq('status', 'pending')
+        .order('submitted_at', { ascending: true });
+
+    if (error) {
+        console.error('Pobieranie zgłoszeń:', error);
+        container.textContent = 'Nie udało się pobrać zgłoszeń: ' + error.message;
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        container.innerHTML = '<p>Brak zgłoszeń oczekujących na zatwierdzenie.</p>';
+        return;
+    }
+
+    container.innerHTML = data.map(reg => {
+        const p = reg.player;
+
+        if (!p) return '';
+
+        const fullName = `${p.first_name} ${p.last_name}`;
+
+        return `
+            <div class="notice">
+                <strong>${escapeHtml(fullName)}</strong>
+                <p>Klasa: ${escapeHtml(p.class_name || '')}</p>
+                <p>Nick: ${escapeHtml(p.nickname || 'Nie podano')}</p>
+                <p>Status: Oczekuje na zatwierdzenie</p>
+                <button onclick="approveRegistration('${escapeAttr(reg.id)}')">
+                    ✔ Zatwierdź
+                </button>
+                <button class="secondary" onclick="rejectRegistration('${escapeAttr(reg.id)}')">
+                    ✖ Odrzuć
+                </button>
+            </div>
+        `;
+    }).join('');
+}
+
+// Zatwierdzenie zgłoszenia.
+async function approveRegistration(id) {
+    if (!confirm('Czy zatwierdzić zgłoszenie zawodnika?')) return;
+
+    const { error } = await supabaseClient
+        .from('registrations')
+        .update({
+            status: 'approved',
+            reviewed_at: new Date().toISOString()
+        })
+        .eq('id', id)
+        .eq('status', 'pending');
+
+    if (error) {
+        alert('Nie udało się zatwierdzić zgłoszenia: ' + error.message);
+        return;
+    }
+
+    await loadApprovedPlayers();
+    await loadRegistrationRequests();
+
+    alert('Zawodnik został zatwierdzony.');
+}
+
+// Odrzucenie zgłoszenia.
+async function rejectRegistration(id) {
+    if (!confirm('Czy na pewno odrzucić zgłoszenie?')) return;
+
+    const { error } = await supabaseClient
+        .from('registrations')
+        .update({
+            status: 'rejected',
+            reviewed_at: new Date().toISOString()
+        })
+        .eq('id', id)
+        .eq('status', 'pending');
+
+    if (error) {
+        alert('Nie udało się odrzucić zgłoszenia: ' + error.message);
+        return;
+    }
+
+    await loadRegistrationRequests();
+
+    alert('Zgłoszenie zostało odrzucone.');
+}
+
+// Lista zatwierdzonych zawodników dla generatora grup.
+async function loadApprovedPlayers() {
+    const { data, error } = await supabaseClient
+        .from('registrations')
+        .select(`
+            player:players (
+                first_name,
+                last_name
+            )
+        `)
+        .eq('tournament_id', TOURNAMENT_ID)
+        .eq('status', 'approved');
+
+    if (error) {
+        console.error('Pobieranie zatwierdzonych zawodników:', error);
+        alert('Nie udało się pobrać zatwierdzonych zawodników: ' + error.message);
+        return;
+    }
+
+    players = (data || [])
+        .filter(row => row.player)
+        .map(row => `${row.player.first_name} ${row.player.last_name}`);
+
+    const status = document.getElementById('fileStatus');
+
+    if (status) {
+        status.textContent = `Zatwierdzeni zawodnicy: ${players.length}`;
+    }
+}
+```
