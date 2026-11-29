@@ -1,3 +1,18 @@
+// Nawigacja panelami – wersja przygotowawcza (bez wspólnej bazy i autoryzacji serwerowej).
+function openPanel(panelId) {
+  document.querySelectorAll('.role-panel').forEach(panel => panel.classList.add('hidden'));
+  const target = document.getElementById(panelId);
+  if (target && panelId !== 'homePanel') target.classList.remove('hidden');
+  // Widok główny pozostaje dostępny po kliknięciu Menu.
+  const home = document.querySelector('.welcome-panel');
+  if (home) home.classList.toggle('hidden', panelId !== 'homePanel');
+}
+function requestRefereeAccess() {
+  const pin = prompt('Wpisz demonstracyjny PIN sędziego:');
+  if (pin === window.TURNIEJ_CONFIG?.refereePinDemo) openPanel('refereePanel');
+  else if (pin !== null) alert('Nieprawidłowy PIN.');
+}
+
 let players = [];
 let currentGroups = [];
 let bracketRounds = [];
@@ -15,11 +30,12 @@ excelFile.addEventListener('change', (event) => {
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
       const normalize = s => String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-      players = rows.map(row => {
+      const imported = rows.map(row => {
         const keys=Object.keys(row); const get=(...names)=>{const key=keys.find(k=>names.includes(normalize(k)));return key?String(row[key]).trim():'';};
         const first=get('imie'),last=get('nazwisko'),cls=get('klasa'); return first&&last?`${first} ${last}${cls?` (${cls})`:''}`:'';
       }).filter(Boolean);
-      document.getElementById('fileStatus').textContent=`Wczytano z pliku ${file.name}: ${players.length} zawodników.`;
+      players = [...new Set([...players, ...imported])];
+      document.getElementById('fileStatus').textContent=`Wczytano z pliku ${file.name}: ${imported.length} zawodników (łącznie ${players.length}).`;
       document.getElementById('stats').textContent='';document.getElementById('groupsContainer').innerHTML='';
       document.getElementById('qualifierPanel').classList.add('hidden');document.getElementById('playoffContainer').innerHTML='';currentGroups=[];bracketRounds=[];
       if(!players.length)alert('Nie znaleziono wierszy z kolumnami Imię i Nazwisko.');
@@ -73,3 +89,34 @@ function groupLetter(i){return String.fromCharCode(65+i);}
 function validLegSettings(){return ['groupLegs','legs64','legs32','legs16','legs8','legs4','legs2','legs1'].every(id=>Number.isInteger(Number(document.getElementById(id).value))&&Number(document.getElementById(id).value)>=1);}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escapeAttr(v){return escapeHtml(v);}
+
+// Online registration front-end demo: localStorage only until Supabase is connected.
+const REG_KEY = 'turniejdarta_registrations_demo';
+const REG_SETTINGS_KEY = 'turniejdarta_registration_settings_demo';
+function loadRegistrations(){ try{return JSON.parse(localStorage.getItem(REG_KEY)||'[]')}catch{return []} }
+function saveRegistrations(list){ localStorage.setItem(REG_KEY,JSON.stringify(list)); }
+function loadRegistrationSettings(){ try{return JSON.parse(localStorage.getItem(REG_SETTINGS_KEY)||'{"open":true,"limit":0}') }catch{return {open:true,limit:0}} }
+function saveRegistrationSettings(){
+  const settings={open:document.getElementById('registrationOpen').checked,limit:Math.max(0,Number(document.getElementById('registrationLimit').value)||0)};
+  localStorage.setItem(REG_SETTINGS_KEY,JSON.stringify(settings)); renderRegistrationAdmin(); alert('Zapisano ustawienia zapisów (lokalnie).');
+}
+function registrationApprovedCount(){return loadRegistrations().filter(r=>r.status==='accepted').length;}
+document.getElementById('registrationForm')?.addEventListener('submit',e=>{
+  e.preventDefault(); const f=new FormData(e.currentTarget); const first=String(f.get('firstName')||'').trim(),last=String(f.get('lastName')||'').trim(),cls=String(f.get('className')||'').trim(),nick=String(f.get('nickname')||'').trim();
+  const feedback=document.getElementById('registrationFeedback'); const settings=loadRegistrationSettings(); const list=loadRegistrations();
+  if(!settings.open){feedback.textContent='Zapisy są obecnie zamknięte.';return;}
+  if(settings.limit>0&&registrationApprovedCount()>=settings.limit){feedback.textContent='Osiągnięto limit uczestników. Możesz zostać wpisany na listę rezerwową.';return;}
+  const duplicate=list.some(r=>r.status!=='rejected'&&r.firstName.toLowerCase()===first.toLowerCase()&&r.lastName.toLowerCase()===last.toLowerCase()&&r.className.toLowerCase()===cls.toLowerCase());
+  if(duplicate){feedback.textContent='Takie zgłoszenie już istnieje. Nie wysłano duplikatu.';return;}
+  list.push({id:Date.now().toString(),firstName:first,lastName:last,className:cls,nickname:nick,status:'pending',createdAt:new Date().toISOString()});saveRegistrations(list);e.currentTarget.reset();feedback.textContent='Zgłoszenie zapisane. Czeka na zatwierdzenie sędziego.';renderRegistrationAdmin();
+});
+function renderRegistrationAdmin(){ const target=document.getElementById('registrationAdminList'); if(!target)return; const list=loadRegistrations(); const settings=loadRegistrationSettings();
+  const limit=document.getElementById('registrationLimit');const open=document.getElementById('registrationOpen');if(limit)limit.value=settings.limit;if(open)open.checked=settings.open;
+  if(!list.length){target.innerHTML='<p class="info">Brak zgłoszeń.</p>';return;}
+  const statusLabel={pending:'🟠 Oczekuje',accepted:'🟢 Zaakceptowany',rejected:'🔴 Odrzucony'};
+  target.innerHTML=list.map(r=>`<div class="registration-row"><div><strong>${escapeHtml(r.firstName)} ${escapeHtml(r.lastName)}</strong><small>${escapeHtml(r.className)}${r.nickname?` · ${escapeHtml(r.nickname)}`:''} · ${statusLabel[r.status]||r.status}</small></div><div class="registration-actions">${r.status!=='accepted'?`<button type="button" onclick="approveRegistration('${r.id}')">Akceptuj</button>`:''}${r.status!=='rejected'?`<button type="button" class="secondary" onclick="rejectRegistration('${r.id}')">Odrzuć</button>`:''}${r.status==='accepted'?`<button type="button" class="secondary" onclick="removeRegistrationFromPlayers('${r.id}')">Usuń z listy turniejowej</button>`:''}</div></div>`).join('');
+}
+function approveRegistration(id){const list=loadRegistrations(),r=list.find(x=>x.id===id);if(!r)return;const settings=loadRegistrationSettings();if(settings.limit>0&&registrationApprovedCount()>=settings.limit){alert('Limit uczestników osiągnięty.');return;}r.status='accepted';saveRegistrations(list);const player=`${r.firstName} ${r.lastName} (${r.className})`;if(!players.includes(player))players.push(player);document.getElementById('fileStatus').textContent=`Zawodnik zaakceptowany: ${player}`;renderRegistrationAdmin();}
+function rejectRegistration(id){const list=loadRegistrations(),r=list.find(x=>x.id===id);if(!r)return;r.status='rejected';saveRegistrations(list);renderRegistrationAdmin();}
+function removeRegistrationFromPlayers(id){const list=loadRegistrations(),r=list.find(x=>x.id===id);if(!r)return;const player=`${r.firstName} ${r.lastName} (${r.className})`;players=players.filter(p=>p!==player);r.status='pending';saveRegistrations(list);renderRegistrationAdmin();}
+renderRegistrationAdmin();
