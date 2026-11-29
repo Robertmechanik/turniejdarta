@@ -22,6 +22,8 @@ async function initializeSupabase() {
             throw new Error('Biblioteka Supabase nie została załadowana.');
         }
 
+        // Utworzenie klienta nie wymaga publicznego odczytu tabel.
+        // Dzięki temu tryb incognito nie jest blokowany przez RLS tabeli tournaments.
         supabaseClient = window.supabase.createClient(
             config.supabase.url,
             config.supabase.key,
@@ -34,18 +36,8 @@ async function initializeSupabase() {
             }
         );
 
-        // Test odczytu bazy
-        const { error } = await supabaseClient
-            .from('tournaments')
-            .select('id')
-            .limit(1);
-
-        if (error) throw error;
-
         window.TURNIEJ_CONFIG.databaseConnected = true;
-
-        console.log('SUPABASE: Połączenie prawidłowe.');
-        console.log('Test odczytu zakończony pomyślnie.');
+        console.log('SUPABASE: Klient został poprawnie zainicjalizowany.');
 
         return true;
 
@@ -54,13 +46,12 @@ async function initializeSupabase() {
             window.TURNIEJ_CONFIG.databaseConnected = false;
         }
 
-        console.error('SUPABASE - Błąd połączenia:', error.message);
-
+        console.error('SUPABASE - Błąd inicjalizacji:', error.message);
         return false;
     }
 }
 
-// Formularz rejestracji będzie czekał na zakończenie inicjalizacji.
+// Formularze czekają na utworzenie klienta Supabase.
 const supabaseReady = initializeSupabase();
 
 
@@ -87,22 +78,10 @@ function openPanel(panelId) {
     }
 }
 
-
 function requestRefereeAccess() {
     openPanel('refereePanel');
     checkRefereeSession();
 }
-// Tymczasowy dostęp demonstracyjny.
-// Zostanie zastąpiony logowaniem Supabase Auth w kolejnym etapie.
-//function requestRefereeAccess() {
-//    const pin = prompt('Wpisz demonstracyjny PIN sędziego:');
-
-//    if (pin === window.TURNIEJ_CONFIG?.refereePinDemo) {
-//        openPanel('refereePanel');
-//    } else if (pin !== null) {
-//        alert('Nieprawidłowy PIN.');
-//    }
-//}
 
 
 // ==========================================
@@ -790,6 +769,7 @@ document.getElementById('registrationForm')?.addEventListener('submit', async (e
     }
 });
 
+
 // ==========================================
 // PANEL SĘDZIEGO - SUPABASE AUTH
 // ==========================================
@@ -854,12 +834,12 @@ document.getElementById('refereeLoginForm')?.addEventListener('submit', async (e
     const password = form.elements.password.value;
 
     try {
-        button.disabled = true;
-        feedback.textContent = 'Logowanie...';
+        if (button) button.disabled = true;
+        if (feedback) feedback.textContent = 'Logowanie...';
 
         const connected = await supabaseReady;
         if (!connected || !supabaseClient) {
-            throw new Error('Brak połączenia z bazą danych.');
+            throw new Error('Brak połączenia z Supabase.');
         }
 
         const { error } = await supabaseClient.auth.signInWithPassword({
@@ -871,20 +851,22 @@ document.getElementById('refereeLoginForm')?.addEventListener('submit', async (e
 
         const authorized = await verifyRefereePermission();
 
-        if (authorized) {
+        if (authorized && feedback) {
             feedback.textContent = '';
         }
 
     } catch (error) {
         console.error('Logowanie sędziego:', error);
-        feedback.textContent = error.message || 'Błąd logowania.';
+        if (feedback) feedback.textContent = error.message || 'Błąd logowania.';
     } finally {
-        button.disabled = false;
+        if (button) button.disabled = false;
     }
 });
 
 // Wylogowanie.
 async function refereeLogout() {
+    if (!supabaseClient) return;
+
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
@@ -934,7 +916,6 @@ async function loadRegistrationRequests() {
 
     container.innerHTML = data.map(reg => {
         const p = reg.player;
-
         if (!p) return '';
 
         const fullName = `${p.first_name} ${p.last_name}`;
@@ -976,7 +957,6 @@ async function approveRegistration(id) {
 
     await loadApprovedPlayers();
     await loadRegistrationRequests();
-
     alert('Zawodnik został zatwierdzony.');
 }
 
@@ -999,7 +979,6 @@ async function rejectRegistration(id) {
     }
 
     await loadRegistrationRequests();
-
     alert('Zgłoszenie zostało odrzucone.');
 }
 
@@ -1027,7 +1006,6 @@ async function loadApprovedPlayers() {
         .map(row => `${row.player.first_name} ${row.player.last_name}`);
 
     const status = document.getElementById('fileStatus');
-
     if (status) {
         status.textContent = `Zatwierdzeni zawodnicy: ${players.length}`;
     }
