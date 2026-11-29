@@ -1,4 +1,62 @@
 // Nawigacja panelami – wersja przygotowawcza (bez wspólnej bazy i autoryzacji serwerowej).
+
+// ==========================================
+// SUPABASE - POŁĄCZENIE Z BAZĄ TURNIEJU
+// ==========================================
+
+let supabaseClient = null;
+
+async function initializeSupabase() {
+    try {
+        const config = window.TURNIEJ_CONFIG;
+
+        if (!config?.supabase?.url || !config?.supabase?.key) {
+            throw new Error('Brak konfiguracji Supabase.');
+        }
+
+        if (!window.supabase?.createClient) {
+            throw new Error('Biblioteka Supabase nie została załadowana.');
+        }
+
+        supabaseClient = window.supabase.createClient(
+            config.supabase.url,
+            config.supabase.key,
+            {
+                auth: {
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true
+                }
+            }
+        );
+
+        // Test odczytu bazy
+        const { data, error } = await supabaseClient
+            .from('tournaments')
+            .select('id')
+            .limit(1);
+
+        if (error) throw error;
+
+        window.TURNIEJ_CONFIG.databaseConnected = true;
+
+        console.log('SUPABASE: Połączenie prawidłowe.');
+        console.log('Test odczytu zakończony pomyślnie.');
+
+        return true;
+
+    } catch (error) {
+        window.TURNIEJ_CONFIG.databaseConnected = false;
+
+        console.error('SUPABASE - Błąd połączenia:', error.message);
+
+        return false;
+    }
+}
+
+initializeSupabase();
+
+
 function openPanel(panelId) {
   document.querySelectorAll('.role-panel').forEach(panel => panel.classList.add('hidden'));
   const target = document.getElementById(panelId);
