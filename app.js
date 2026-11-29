@@ -87,17 +87,22 @@ function openPanel(panelId) {
     }
 }
 
+
+function requestRefereeAccess() {
+    openPanel('refereePanel');
+    checkRefereeSession();
+}
 // Tymczasowy dostęp demonstracyjny.
 // Zostanie zastąpiony logowaniem Supabase Auth w kolejnym etapie.
-function requestRefereeAccess() {
-    const pin = prompt('Wpisz demonstracyjny PIN sędziego:');
+//function requestRefereeAccess() {
+//    const pin = prompt('Wpisz demonstracyjny PIN sędziego:');
 
-    if (pin === window.TURNIEJ_CONFIG?.refereePinDemo) {
-        openPanel('refereePanel');
-    } else if (pin !== null) {
-        alert('Nieprawidłowy PIN.');
-    }
-}
+//    if (pin === window.TURNIEJ_CONFIG?.refereePinDemo) {
+//        openPanel('refereePanel');
+//    } else if (pin !== null) {
+//        alert('Nieprawidłowy PIN.');
+//    }
+//}
 
 
 // ==========================================
