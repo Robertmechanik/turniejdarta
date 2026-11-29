@@ -72,6 +72,49 @@
       </div>
 
       <section class="panel inner-panel">
+        <h2>🏆 Zarządzanie turniejami</h2>
+        <p class="info">Twórz turnieje i zarządzaj ich terminami zapisów.</p>
+
+        <button type="button" onclick="showCreateTournamentForm()">
+          ➕ Utwórz turniej
+        </button>
+
+        <div id="createTournamentFormContainer" class="hidden">
+          <h3>Nowy turniej</h3>
+          <form id="createTournamentForm" class="registration-form">
+            <label>
+              Nazwa turnieju
+              <input type="text" name="name" required maxlength="120">
+            </label>
+            <label>
+              Rozpoczęcie zapisów
+              <input type="datetime-local" name="registration_start" required>
+            </label>
+            <label>
+              Zakończenie zapisów
+              <input type="datetime-local" name="registration_deadline" required>
+            </label>
+            <label>
+              Data turnieju
+              <input type="datetime-local" name="tournament_date" required>
+            </label>
+            <label>
+              Limit zawodników
+              <input type="number" name="max_players" min="2" max="1000">
+            </label>
+            <button type="submit">💾 Utwórz turniej</button>
+            <button type="button" class="secondary" onclick="hideCreateTournamentForm()">
+              Anuluj
+            </button>
+          </form>
+          <div id="createTournamentFeedback" class="info" aria-live="polite"></div>
+        </div>
+
+        <h3>Lista turniejów</h3>
+        <div id="tournamentsList">Ładowanie turniejów...</div>
+      </section>
+
+      <section class="panel inner-panel">
         <h2>📝 Zgłoszenia online</h2>
         <p class="info">Zatwierdzaj lub odrzucaj zgłoszenia zawodników.</p>
         <div id="registrationAdminList">Ładowanie zgłoszeń...</div>
