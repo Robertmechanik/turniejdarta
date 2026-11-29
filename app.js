@@ -54,7 +54,7 @@ async function initializeSupabase() {
     }
 }
 
-initializeSupabase();
+const supabaseReady = initializeSupabase();
 
 
 function openPanel(panelId) {
