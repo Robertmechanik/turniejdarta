@@ -68,7 +68,7 @@ function playerRow(player,score,key,r,i){if(!player)return `<div class="player-r
 function setScore(r,i,key,value){const max=roundLegs(r,bracketRounds.length),n=value===''?'':Number(value);if(n!==''&&(!Number.isInteger(n)||n<0||n>max)){alert(`Wynik musi być od 0 do ${max} legów.`);return;}bracketRounds[r][i][key]=n;updateBracket();}
 function roundLegs(r,total){const matches=bracketRounds[r]?.length||1;const key=matches>=64?'64':matches>=32?'32':matches>=16?'16':matches>=8?'8':matches>=4?'4':matches>=2?'2':'1';const id={64:'legs64',32:'legs32',16:'legs16',8:'legs8',4:'legs4',2:'legs2',1:'legs1'}[key];return playoffConfig.legs?.[key]||Number(document.getElementById(id).value)||1;}
 function roundNameFor(r,total){const matchCount=bracketRounds[r]?.length||1;const labels={64:'1/64 finału',32:'1/32 finału',16:'1/16 finału',8:'1/8 finału',4:'Ćwierćfinały',2:'Półfinały',1:'Finał'};return labels[matchCount]||`Runda ${r+1}`;}
-function stageLabel(size){return size===64?'1/64 finału (128 miejsc)':size===32?'1/32 finału (64 miejsca)':'1/16 finału (32 miejsca)';}
+function stageLabel(size){const labels={1:'Finał (2 miejsca)',2:'Półfinał (4 miejsca)',4:'Ćwierćfinał (8 miejsc)',8:'1/8 finału (16 miejsc)',16:'1/16 finału (32 miejsca)',32:'1/32 finału (64 miejsca)',64:'1/64 finału (128 miejsc)'};return labels[size]||`Drabinka (${size*2} miejsc)`;}
 function groupLetter(i){return String.fromCharCode(65+i);}
 function validLegSettings(){return ['groupLegs','legs64','legs32','legs16','legs8','legs4','legs2','legs1'].every(id=>Number.isInteger(Number(document.getElementById(id).value))&&Number(document.getElementById(id).value)>=1);}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
