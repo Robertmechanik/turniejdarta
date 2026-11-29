@@ -49,7 +49,11 @@
   </section>
 
   <section id="refereePanel" class="panel role-panel hidden">
-    <div class="panel-heading"><h2>🔐 Panel sędziego</h2><button class="secondary" onclick="openPanel('homePanel')">← Menu</button></div>
+    <div class="panel-heading">
+      <h2>🔐 Panel sędziego</h2>
+      <button class="secondary" onclick="openPanel('homePanel')">← Menu</button>
+    </div>
+
     <section id="refereeLogin" class="panel inner-panel">
       <h2>Logowanie sędziego</h2>
       <p class="info">Zaloguj się kontem sędziego utworzonym w Supabase.</p>
@@ -62,75 +66,111 @@
     </section>
 
     <div id="refereeAdminContent" class="hidden">
-      <div class="panel-heading"><h3>Panel administracyjny</h3><button class="secondary" onclick="refereeLogout()">Wyloguj</button></div>
+      <div class="panel-heading">
+        <h3>Panel administracyjny</h3>
+        <button class="secondary" onclick="refereeLogout()">Wyloguj</button>
+      </div>
+
       <section class="panel inner-panel">
         <h2>🏆 Zarządzanie turniejami</h2>
         <p class="info">Twórz turnieje i zarządzaj ich terminami zapisów.</p>
-        <button type="button" onclick="showCreateTournamentForm()">➕ Utwórz turniej</button>
+
+        <button type="button" onclick="showCreateTournamentForm()">
+          ➕ Utwórz turniej
+        </button>
+
         <div id="createTournamentFormContainer" class="hidden">
           <h3>Nowy turniej</h3>
           <form id="createTournamentForm" class="registration-form">
-            <label>Nazwa turnieju<input type="text" name="name" required maxlength="120"></label>
-            <label>Rozpoczęcie zapisów<input type="datetime-local" name="registration_start" required></label>
-            <label>Zakończenie zapisów<input type="datetime-local" name="registration_deadline" required></label>
-            <label>Data turnieju<input type="datetime-local" name="tournament_date" required></label>
-            <label>Limit zawodników<input type="number" name="max_players" min="2" max="1000"></label>
+            <label>
+              Nazwa turnieju
+              <input type="text" name="name" required maxlength="120">
+            </label>
+            <label>
+              Rozpoczęcie zapisów
+              <input type="datetime-local" name="registration_start" required>
+            </label>
+            <label>
+              Zakończenie zapisów
+              <input type="datetime-local" name="registration_deadline" required>
+            </label>
+            <label>
+              Data turnieju
+              <input type="datetime-local" name="tournament_date" required>
+            </label>
+            <label>
+              Limit zawodników
+              <input type="number" name="max_players" min="2" max="1000">
+            </label>
             <button type="submit">💾 Utwórz turniej</button>
-            <button type="button" class="secondary" onclick="hideCreateTournamentForm()">Anuluj</button>
+            <button type="button" class="secondary" onclick="hideCreateTournamentForm()">
+              Anuluj
+            </button>
           </form>
           <div id="createTournamentFeedback" class="info" aria-live="polite"></div>
         </div>
 
-        <div id="selectedTournamentInfo" class="notice hidden"></div>
         <h3>Lista turniejów</h3>
         <div id="tournamentsList">Ładowanie turniejów...</div>
       </section>
 
-      <div id="tournamentWorkspace" class="hidden">
-        <section class="panel inner-panel">
-          <h2>📝 Zgłoszenia online</h2>
-          <p class="info">Zatwierdzaj lub odrzucaj zgłoszenia zawodników.</p>
-          <div id="registrationAdminList">Ładowanie zgłoszeń...</div>
-        </section>
+      <section class="panel inner-panel">
+        <h2>📝 Zgłoszenia online</h2>
+        <p class="info">Zatwierdzaj lub odrzucaj zgłoszenia zawodników.</p>
+        <div id="registrationAdminList">Ładowanie zgłoszeń...</div>
+      </section>
 
-        <section class="panel inner-panel">
-          <h2>🎯 Ustawienia turnieju</h2>
-          <p class="info">Lista zawodników obejmuje osoby zatwierdzone przez sędziego.</p>
-          <div class="settings">
-            <label>Liczba grup:<input type="number" id="groups" value="4" min="1" max="26"></label>
-            <label>Awans z grupy:<input type="number" id="advance" value="2" min="1"></label>
-            <label>Liczba tarcz:<input type="number" id="boards" value="4" min="1"></label>
-            <label>Grupy – do ilu wygranych legów:<input type="number" id="groupLegs" value="2" min="1" max="20"></label>
-          </div>
-          <h3>Playoff – format i legi</h3>
-          <div class="settings">
-            <label>Startowa runda:<select id="bracketFormat">
-              <option value="1">Finał (2 miejsca)</option><option value="2">Półfinał (4 miejsca)</option>
-              <option value="4">Ćwierćfinał (8 miejsc)</option><option value="8" selected>1/8 finału (16 miejsc)</option>
-              <option value="16">1/16 finału (32 miejsca)</option><option value="32">1/32 finału (64 miejsca)</option>
+      <section class="panel inner-panel">
+        <h2>🎯 Ustawienia turnieju</h2>
+        <p class="info">Lista zawodników obejmuje osoby zatwierdzone przez sędziego.</p>
+        <div class="settings">
+          <label>Liczba grup:<input type="number" id="groups" value="4" min="1" max="26"></label>
+          <label>Awans z grupy:<input type="number" id="advance" value="2" min="1"></label>
+          <label>Liczba tarcz:<input type="number" id="boards" value="4" min="1"></label>
+          <label>Grupy – do ilu wygranych legów:<input type="number" id="groupLegs" value="2" min="1" max="20"></label>
+        </div>
+
+        <h3>Playoff – format i legi</h3>
+        <div class="settings">
+          <label>Startowa runda:
+            <select id="bracketFormat">
+              <option value="1">Finał (2 miejsca)</option>
+              <option value="2">Półfinał (4 miejsca)</option>
+              <option value="4">Ćwierćfinał (8 miejsc)</option>
+              <option value="8" selected>1/8 finału (16 miejsc)</option>
+              <option value="16">1/16 finału (32 miejsca)</option>
+              <option value="32">1/32 finału (64 miejsca)</option>
               <option value="64">1/64 finału (128 miejsc)</option>
-            </select></label>
-            <label>1/64 finału – legi:<input type="number" id="legs64" value="2" min="1" max="20"></label>
-            <label>1/32 finału – legi:<input type="number" id="legs32" value="3" min="1" max="20"></label>
-            <label>1/16 finału – legi:<input type="number" id="legs16" value="3" min="1" max="20"></label>
-            <label>1/8 finału – legi:<input type="number" id="legs8" value="4" min="1" max="20"></label>
-            <label>Ćwierćfinał – legi:<input type="number" id="legs4" value="4" min="1" max="20"></label>
-            <label>Półfinał – legi:<input type="number" id="legs2" value="5" min="1" max="20"></label>
-            <label>Finał – legi:<input type="number" id="legs1" value="6" min="1" max="20"></label>
-          </div>
-          <button id="drawGroupsBtn" onclick="generateGroups()">🎯 Losuj grupy</button>
-          <div id="stats" class="info"></div><div id="fileStatus" class="info"></div>
-        </section>
-        <div id="groupsContainer" class="grupy"></div>
-        <section id="qualifierPanel" class="panel hidden">
-          <h2>Wybór zawodników do Playoff</h2><p class="info">Wybierz zawodników awansujących z grup.</p>
-          <div id="qualifiers"></div><button onclick="generatePlayoff()">🏆 Generuj drabinkę Playoff</button>
-        </section>
-        <section id="playoffContainer"></section>
-      </div>
+            </select>
+          </label>
+          <label>1/64 finału – legi:<input type="number" id="legs64" value="2" min="1" max="20"></label>
+          <label>1/32 finału – legi:<input type="number" id="legs32" value="3" min="1" max="20"></label>
+          <label>1/16 finału – legi:<input type="number" id="legs16" value="3" min="1" max="20"></label>
+          <label>1/8 finału – legi:<input type="number" id="legs8" value="4" min="1" max="20"></label>
+          <label>Ćwierćfinał – legi:<input type="number" id="legs4" value="4" min="1" max="20"></label>
+          <label>Półfinał – legi:<input type="number" id="legs2" value="5" min="1" max="20"></label>
+          <label>Finał – legi:<input type="number" id="legs1" value="6" min="1" max="20"></label>
+        </div>
+
+        <button id="drawGroupsBtn" onclick="generateGroups()">🎯 Losuj grupy</button>
+        <div id="stats" class="info"></div>
+        <div id="fileStatus" class="info"></div>
+      </section>
+
+      <div id="groupsContainer" class="grupy"></div>
+
+      <section id="qualifierPanel" class="panel hidden">
+        <h2>Wybór zawodników do Playoff</h2>
+        <p class="info">Wybierz zawodników awansujących z grup.</p>
+        <div id="qualifiers"></div>
+        <button onclick="generatePlayoff()">🏆 Generuj drabinkę Playoff</button>
+      </section>
+
+      <section id="playoffContainer"></section>
     </div>
   </section>
 </main>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
