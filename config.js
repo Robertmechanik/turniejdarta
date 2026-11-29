@@ -11,6 +11,6 @@ window.TURNIEJ_CONFIG = {
 
   supabase: {
     url: 'https://ovrvtjzveeemolexlzyr.supabase.co',
-    key: 'TU_WKLEJ_SWÓJ_KLUCZ_PUBLISHABLE'
+    key: 'sb_publishable_xdMZtc8GV3LgaoMf8Bc86w_OdI50CMH'
   }
 };
