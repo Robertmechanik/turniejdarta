@@ -14,21 +14,32 @@
 </header>
 <main class="container">
   <section class="panel">
-    <h2>Import zawodników z Excela</h2>
+    <h2>Import zawodników z Excela i ustawienia</h2>
     <input type="file" id="excelFile" accept=".xlsx,.xls,.csv">
     <div class="settings">
-      <label>Liczba grup:<input type="number" id="groups" value="4" min="1"></label>
+      <label>Liczba grup:<input type="number" id="groups" value="4" min="1" max="26"></label>
       <label>Awans z grupy:<input type="number" id="advance" value="2" min="1"></label>
       <label>Liczba tarcz:<input type="number" id="boards" value="4" min="1"></label>
+      <label>Grupy – do ilu wygranych legów:<input type="number" id="groupLegs" value="2" min="1" max="20"></label>
+    </div>
+    <h3>Playoff – format i legi</h3>
+    <div class="settings">
+      <label>Startowa runda:<select id="bracketFormat"><option value="16">1/16 finału (32 miejsca)</option><option value="32">1/32 finału (64 miejsca)</option><option value="64">1/64 finału (128 miejsc)</option></select></label>
+      <label>1/64 finału – do wygranych legów:<input type="number" id="legs64" value="2" min="1" max="20"></label>
+      <label>1/32 finału – do wygranych legów:<input type="number" id="legs32" value="3" min="1" max="20"></label>
+      <label>1/16 finału – do wygranych legów:<input type="number" id="legs16" value="3" min="1" max="20"></label>
+      <label>1/8 finału – do wygranych legów:<input type="number" id="legs8" value="4" min="1" max="20"></label>
+      <label>Ćwierćfinał – do wygranych legów:<input type="number" id="legs4" value="4" min="1" max="20"></label>
+      <label>Półfinał – do wygranych legów:<input type="number" id="legs2" value="5" min="1" max="20"></label>
+      <label>Finał – do wygranych legów:<input type="number" id="legs1" value="6" min="1" max="20"></label>
     </div>
     <button id="drawGroupsBtn" onclick="generateGroups()">🎯 Losuj grupy</button>
-    <div id="stats" class="info"></div>
-    <div id="fileStatus" class="info"></div>
+    <div id="stats" class="info"></div><div id="fileStatus" class="info"></div>
   </section>
   <div id="groupsContainer" class="grupy"></div>
   <section id="qualifierPanel" class="panel hidden">
     <h2>Wybór zawodników do Playoff</h2>
-    <p class="info">Po rozegraniu grup wybierz zawodników, którzy awansują. Domyślnie zaznaczeni są pierwsi z listy – zmień wybór zgodnie z wynikami grup.</p>
+    <p class="info">Po rozegraniu grup wybierz awansujących. Domyślnie zaznaczeni są aktualni liderzy tabel.</p>
     <div id="qualifiers"></div>
     <button onclick="generatePlayoff()">🏆 Generuj drabinkę Playoff</button>
   </section>
