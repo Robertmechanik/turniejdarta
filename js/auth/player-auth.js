@@ -28,9 +28,8 @@
     const controls = document.createElement('div');
     controls.id = 'accountModeControls';
     controls.className = 'notice';
-    controls.innerHTML = '<strong>Wybierz tryb pracy</strong><p id="accountModeStatus">Panel zawodnika</p><div class="role-buttons"><button type="button" class="secondary" id="switchPlayerMode">🎯 Panel zawodnika</button><button type="button" class="secondary hidden" id="switchOrganizerMode">🔐 Panel organizatora</button><button type="button" class="danger" id="sharedSignOut">Wyloguj z konta</button></div>';
+    controls.innerHTML = '<strong>Twoje konto</strong><p id="accountModeStatus">Panel zawodnika</p><div class="role-buttons"><button type="button" class="secondary hidden" id="switchOrganizerMode">🔐 Panel organizatora</button><button type="button" class="danger" id="sharedSignOut">Wyloguj z konta</button></div>';
     panel.insertBefore(controls, panel.firstChild);
-    $('switchPlayerMode').addEventListener('click', () => { $('refereeAdminContent')?.classList.add('hidden'); window.openPanel('playerPanel'); $('accountModeStatus').textContent = 'Panel zawodnika'; });
     $('switchOrganizerMode').addEventListener('click', openOrganizer);
     $('sharedSignOut').addEventListener('click', signOut);
   }
@@ -38,6 +37,43 @@
     const { data, error } = await client.rpc('has_role', { required_role: 'organizer' });
     if (error) { console.warn('Nie udało się sprawdzić roli organizatora:', error.message); return false; }
     return data === true;
+  }
+  async function loadAvailablePlayerTournaments(playerId, registrations = []) {
+    const box = $('availablePlayerTournaments');
+    if (!box) return;
+    if (!playerId) { box.innerHTML = '<p>Najpierw potrzebny jest przypisany profil zawodnika.</p>'; return; }
+    box.textContent = 'Sprawdzanie dostępnych turniejów...';
+    const now = Date.now();
+    const { data, error } = await client.from('tournaments')
+      .select('id,name,status,registration_open,registration_start,registration_deadline,tournament_date,max_players')
+      .eq('status', 'registration').eq('registration_open', true).order('tournament_date');
+    if (error) { box.innerHTML = `<p class="error">Nie udało się pobrać turniejów: ${escapeHtml(error.message)}</p>`; return; }
+    const already = new Set((registrations || []).filter(r => ['pending','approved'].includes(r.status)).map(r => r.tournament_id));
+    const available = (data || []).filter(t =>
+      (!t.registration_start || new Date(t.registration_start).getTime() <= now) &&
+      (!t.registration_deadline || new Date(t.registration_deadline).getTime() >= now)
+    );
+    if (!available.length) { box.innerHTML = '<p>Obecnie nie ma otwartych zapisów.</p>'; return; }
+    box.innerHTML = available.map(t => {
+      const date = t.tournament_date ? new Date(t.tournament_date).toLocaleString('pl-PL') : 'Termin nieustalony';
+      const registered = already.has(t.id);
+      return `<article class="notice player-tournament-card"><b>${escapeHtml(t.name)}</b><p>Termin: ${escapeHtml(date)}</p><p>${t.max_players ? `Limit uczestników: ${Number(t.max_players)}` : 'Bez limitu uczestników'}</p>${registered ? '<p class="profile-status">✓ Masz już zgłoszenie do tego turnieju</p>' : `<button type="button" class="player-register-button" data-tournament-id="${escapeHtml(t.id)}">Zapisz się</button>`}</article>`;
+    }).join('');
+    box.querySelectorAll('.player-register-button').forEach(button => button.addEventListener('click', async () => {
+      const tournamentId = button.dataset.tournamentId;
+      button.disabled = true;
+      say('playerRegistrationFeedback', 'Wysyłanie zgłoszenia...');
+      try {
+        const { data: result, error: submitError } = await client.rpc('submit_registration_for_current_player', { p_tournament_id: tournamentId });
+        if (submitError) throw submitError;
+        if (!result?.success) throw new Error(result?.message || 'Nie udało się zapisać na turniej.');
+        say('playerRegistrationFeedback', result.message || 'Zgłoszenie zostało wysłane.');
+        await loadProfileAndEntries(currentUser);
+      } catch (err) {
+        say('playerRegistrationFeedback', err.message || 'Nie udało się wysłać zgłoszenia.', true);
+        button.disabled = false;
+      }
+    }));
   }
   async function loadProfileAndEntries(user) {
     currentUser = user;
@@ -60,13 +96,14 @@
       $('playerProfileSummary').innerHTML = isOrganizer
         ? '<p>Konto organizatora nie ma przypisanego profilu zawodnika.</p>'
         : '<p>Brak przypisanego profilu zawodnika. Skontaktuj się z organizatorem.</p>';
-      $('myTournamentList').innerHTML = '<p>Brak powiązanych zgłoszeń.</p>';
+      $('myTournamentList').innerHTML = '<p>Brak powiązanych zgłoszeń.</p>'; $('availablePlayerTournaments').innerHTML = '<p>Konto nie ma przypisanego profilu zawodnika.</p>';
     } else {
       $('playerProfileSummary').innerHTML = `<div class="player-profile-details"><h4>Twoje dane</h4><dl><div><dt>Imię i nazwisko</dt><dd>${escapeHtml(profile.first_name)} ${escapeHtml(profile.last_name)}</dd></div><div><dt>Klub</dt><dd>${escapeHtml(profile.club_name || 'Brak')}</dd></div><div><dt>Nick</dt><dd>${escapeHtml(profile.nickname || '—')}</dd></div><div><dt>Adres e-mail</dt><dd>${escapeHtml(user.email || '—')}</dd></div></dl><p class="profile-status">Status profilu: ${profile.is_active ? 'Aktywny' : 'Nieaktywny'}</p></div>`;
       const pf = $('playerProfileEditForm'); if (pf) { pf.elements.first_name.value = profile.first_name || ''; pf.elements.last_name.value = profile.last_name || ''; pf.elements.club_name.value = profile.club_name || ''; pf.elements.nickname.value = profile.nickname || ''; }
       const { data: regs, error: regError } = await client.from('registrations')
-        .select('id,status,submitted_at,tournament:tournaments(id,name,status,tournament_date)')
+        .select('id,status,submitted_at,tournament_id,tournament:tournaments(id,name,status,tournament_date)')
         .eq('player_id', profile.id).order('submitted_at', { ascending: false });
+      await loadAvailablePlayerTournaments(profile.id, regs || []);
       if (regError) $('myTournamentList').innerHTML = `<p class="error">Nie udało się pobrać turniejów: ${escapeHtml(regError.message)}</p>`;
       else {
         const statusText = {pending:'Oczekuje na zatwierdzenie', approved:'Zatwierdzony', rejected:'Odrzucony'};
@@ -85,6 +122,11 @@
       const logout = document.createElement('button'); logout.type = 'button'; logout.id = 'organizerGlobalSignOut'; logout.className = 'danger'; logout.textContent = 'Wyloguj z konta'; logout.addEventListener('click', signOut); adminHeading.appendChild(logout);
     }
     hideLegacyOrganizerLogin();
+    if (isOrganizer) {
+      await window.verifyRefereePermission();
+    } else {
+      window.openPanel('playerPanel');
+    }
   }
   async function refresh() {
     const { data, error } = await client.auth.getSession();

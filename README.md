@@ -56,7 +56,7 @@ To pierwszy, bezpieczny etap porządkowania: wydzielono wspólną inicjalizację
 4. Zatwierdź i wypchnij zmiany.
 5. Po wdrożeniu sprawdź logowanie, bazę zawodników, dodawanie zawodnika, edycję profilu i zmianę hasła.
 
-Klub jest polem tekstowym opcjonalnym. Dotychczasowe wartości klasy zostaną zastąpione wartością `Brak` w trakcie migracji. Zawodnik może edytować swój profil i hasło. Organizator może edytować profil, archiwizować go, powiązać profil z istniejącym kontem po e-mailu oraz wysłać link resetowania hasła (nie ma dostępu do aktualnego hasła). Powiązanie jest blokowane, jeśli konto ma już inny profil — historia nie jest automatycznie przenoszona.
+Klub jest polem tekstowym opcjonalnym. Dotychczasowe wartości klasy zostaną zastąpione wartością `Brak` w trakcie migracji. Zawodnik może edytować swój profil i hasło. Organizator może edytować profil, archiwizować go, powiązać profil z istniejącym kontem po e-mailu oraz wysłać link resetowania hasła (nie ma dostępu do aktualnego hasła). Powiązanie jest blokowane, jeśli konto ma już inny profil z historią. Jeżeli istniejący profil konta jest pusty (bez zgłoszeń turniejowych), zostaje bezpiecznie zarchiwizowany, a konto można przypisać do profilu z dotychczasową historią.
 
 **Ważne:** migracja SQL jest wymagana przed wdrożeniem nowych plików. Nie czyść jeszcze danych testowych ani tabel. Najpierw wykonaj testy funkcjonalne. Migracja zachowuje istniejącą kolumnę `club_name`; nie wymaga zmiany jej nazwy, jeśli już istnieje.
 
@@ -64,3 +64,23 @@ Klub jest polem tekstowym opcjonalnym. Dotychczasowe wartości klasy zostaną za
 ## Aktualizacja v3 – edycja imienia i nazwiska oraz widok profilu
 
 Przed podmianą plików uruchom w Supabase SQL Editor dodatkowy skrypt `sql/2026-11-30_edytuj_dane_zawodnika.sql`. Następnie wgraj pliki z paczki, zachowując strukturę katalogów. Skrypt dodaje bezpieczną funkcję RPC dla organizatora; nie zmienia historii turniejów. W panelu zawodnika karta „Twoje dane” pokazuje imię i nazwisko, klub, nick oraz e-mail konta.
+
+
+## WAŻNE – aktualizacja z działającej wersji v3
+
+Jeśli masz już wdrożoną wersję v3 i uruchomiłeś wcześniejsze migracje SQL, **uruchom teraz wyłącznie** `sql/2026-11-30_zapisy_z_konta_zawodnika.sql`. Pozostałe skrypty SQL w paczce są dołączone jako historia wcześniejszych etapów – nie uruchamiaj ich ponownie.
+
+## Wersja 4 – jedno logowanie i zapisy z konta zawodnika
+
+W tej wersji uproszczono wejście do aplikacji: pozostaje jeden formularz logowania Supabase. Po zalogowaniu aplikacja sprawdza rolę konta; zawodnik trafia do panelu zawodnika, a organizator do panelu organizatora. Konto z obiema rolami może przełączać panele bez ponownego logowania. Nie usuwaj ról `player` / `organizer` ani tabel `admins` / `user_roles`.
+
+Dodano listę otwartych turniejów w panelu zawodnika i zapis przez RPC `submit_registration_for_current_player`. Funkcja używa istniejącego `players.user_id`, nie tworzy drugiego profilu, sprawdza aktywność profilu, terminy, status turnieju, limit miejsc i istniejące zgłoszenia. Migracja blokuje też starą, anonimową funkcję zapisu. Dodatkowo pozwala organizatorowi powiązać konto z profilem mającym historię, archiwizując pusty profil techniczny utworzony przy rejestracji konta.
+
+### Wdrożenie v4
+1. Wykonaj kopię zapasową projektu Supabase.
+2. W Supabase SQL Editor uruchom wyłącznie `sql/2026-11-30_zapisy_z_konta_zawodnika.sql`.
+3. Wgraj wszystkie pliki z paczki do repozytorium, zachowując ścieżki i zastępując pliki tej wersji.
+4. Zrób commit/push i odśwież aplikację przez Ctrl+F5.
+5. Przetestuj logowanie kontem zawodnika, zapis na turniej, ponowne kliknięcie zapisu oraz logowanie kontem organizatora.
+
+Dotychczasowa anonimowa rejestracja do turnieju została usunięta z interfejsu. Zapisy odbywają się po zalogowaniu. Funkcje i tabele turniejowe, role oraz dotychczasowe dane pozostają zachowane.

@@ -22,3 +22,8 @@ button{padding:12px 20px;border:0;border-radius:10px;background:#f3c623;color:#1
 
 /* Czytelna karta danych zawodnika */
 .player-profile-details{background:#111827;border:1px solid #475569;border-radius:12px;padding:14px;margin:12px 0}.player-profile-details h4{margin:0 0 10px}.player-profile-details dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0}.player-profile-details dl div{background:#1f2937;border-radius:8px;padding:10px}.player-profile-details dt{color:#cbd5e1;font-size:.88rem;margin-bottom:4px}.player-profile-details dd{margin:0;font-weight:600;overflow-wrap:anywhere}.player-profile-details .profile-status{margin:12px 0 0;color:#cbd5e1}
+
+/* Zapisy z konta zawodnika */
+.player-tournament-card { margin: 10px 0; }
+.player-tournament-card button { margin-top: 6px; }
+.player-tournament-card .profile-status { font-weight: 600; }

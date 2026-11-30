@@ -71,7 +71,7 @@
       const {data,error}=await db.rpc('admin_link_player_account',{p_player_id:f.dataset.id,p_email:f.elements.email.value.trim()});
       if(error)throw error;
       if(!data?.success)throw new Error(data?.message||'Nie udało się powiązać konta.');
-      alert('Konto zostało powiązane z profilem zawodnika.');await loadGlobalPlayers();
+      alert(data.archived_empty_profile_id ? 'Konto zostało powiązane z wybranym profilem. Pusty profil techniczny utworzony przy rejestracji został zarchiwizowany.' : 'Konto zostało powiązane z profilem zawodnika.');await loadGlobalPlayers();
     }catch(err){alert('Nie udało się powiązać konta: '+(err.message||err));}
     finally{if(btn)btn.disabled=false;}
   });
