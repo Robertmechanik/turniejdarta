@@ -126,7 +126,7 @@ async function previewArchivedTournament(id){
  Object.entries(settings.legs||{}).forEach(([k,v])=>{let input=document.getElementById({64:'legs64',32:'legs32',16:'legs16',8:'legs8',4:'legs4',2:'legs2',1:'legs1'}[k]);if(input)input.value=v});
  currentGroups.forEach(g=>g.closed=true);
  box.innerHTML=`<section class="panel archive-preview"><h3>📊 Wyniki: ${esc(t.name)}</h3><div id="archivePreviewGroups"></div><div id="archivePreviewPlayoff"></div><button type="button" class="secondary" onclick="previewArchivedTournament('${esc(id)}')">Zamknij podgląd</button></section>`;
- renderGroups(currentGroups.map((_,i)=>i));if(bracketRounds.length)updateBracket();else document.getElementById('archivePreviewPlayoff').innerHTML='<p>Brak zapisanej drabinki Playoff.</p>';
+ renderGroups([]);if(bracketRounds.length)updateBracket();else document.getElementById('archivePreviewPlayoff').innerHTML='<p>Brak zapisanej drabinki Playoff.</p>';
  // Restore live referee workspace state; the archive preview uses only its own containers.
  selectedTournamentId=previous.selectedTournamentId;selectedTournamentName=previous.selectedTournamentName;players=previous.players;currentGroups=previous.currentGroups;bracketRounds=previous.bracketRounds;playoffConfig=previous.playoffConfig;tournamentState=previous.tournamentState;archivePreviewActive=previous.archivePreviewActive;settingIds.forEach(x=>{let el=document.getElementById(x);if(el&&previousSettings[x]!=null)el.value=previousSettings[x]});
 }
