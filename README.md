@@ -84,3 +84,25 @@ Dodano listę otwartych turniejów w panelu zawodnika i zapis przez RPC `submit_
 5. Przetestuj logowanie kontem zawodnika, zapis na turniej, ponowne kliknięcie zapisu oraz logowanie kontem organizatora.
 
 Dotychczasowa anonimowa rejestracja do turnieju została usunięta z interfejsu. Zapisy odbywają się po zalogowaniu. Funkcje i tabele turniejowe, role oraz dotychczasowe dane pozostają zachowane.
+
+
+## Wersja 5 – poprawki zapisu, wyszukiwarka i trwałe usuwanie kont
+
+### Zmiany w aplikacji
+- Po zapisie na turniej panel zawodnika pozostaje otwarty; odświeżenie zgłoszenia nie przełącza konta z rolą organizatora do panelu organizatora.
+- Baza zawodników nie wyświetla całej listy automatycznie. Można wyszukiwać po imieniu, nazwisku, klubie i nicku (od 2 znaków), filtrować po klubie albo jawnie wyświetlić całą bazę.
+- Zawodnik może zażądać trwałego usunięcia konta z poziomu swojego profilu. Organizator ma przycisk trwałego usunięcia w bazie zawodników.
+- W historii turniejów i zapisanych stanach turniejów dane osobowe są anonimizowane, a wpis zawodnika zostaje jako „Usunięty zawodnik”, żeby zachować wyniki i klasyfikację.
+
+### Wdrożenie v5
+1. Zrób kopię zapasową bazy Supabase.
+2. W SQL Editor uruchom wyłącznie nowy plik `sql/2026-11-30_trwale_usuwanie_kont_i_anonimizacja.sql`. Nie uruchamiaj ponownie wcześniejszych migracji v2–v4.
+3. W Supabase CLI zaloguj się i połącz projekt, a następnie wdroż Edge Function:
+   `supabase functions deploy delete-player-account`
+4. Upewnij się, że funkcja ma dostęp do standardowych zmiennych środowiskowych Supabase: `SUPABASE_URL`, `SUPABASE_ANON_KEY` i `SUPABASE_SERVICE_ROLE_KEY`. Klucz service role pozostaje wyłącznie po stronie Edge Function i nigdy nie trafia do `config.js` ani do przeglądarki.
+5. Skopiuj pliki z ZIP do repozytorium, zachowując strukturę folderów, i wykonaj commit/push. Folder `supabase/functions/delete-player-account/` musi pozostać w repozytorium.
+6. Przetestuj najpierw na koncie testowym i testowym turnieju. Nie testuj trwałego usuwania na swoim koncie organizatora.
+
+### Ważne
+- Usuwanie konta jest nieodwracalne. Przed produkcyjnym użyciem sprawdź kopie zapasowe, retencję danych i obowiązki prawne organizatora. Prawo do usunięcia danych może podlegać wyjątkom ustawowym; zachowanie wyników w postaci anonimowej nie zastępuje polityki prywatności ani oceny podstawy prawnej retencji.
+- Nie usuwaj ręcznie profili z `public.players`. Usuwanie konta musi przechodzić przez Edge Function, która korzysta z Supabase Auth Admin API i wywołuje trigger anonimizujący dane przed usunięciem konta.

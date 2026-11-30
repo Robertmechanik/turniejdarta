@@ -68,14 +68,15 @@
         if (submitError) throw submitError;
         if (!result?.success) throw new Error(result?.message || 'Nie udało się zapisać na turniej.');
         say('playerRegistrationFeedback', result.message || 'Zgłoszenie zostało wysłane.');
-        await loadProfileAndEntries(currentUser);
+        await loadProfileAndEntries(currentUser, { preservePanel: true });
       } catch (err) {
         say('playerRegistrationFeedback', err.message || 'Nie udało się wysłać zgłoszenia.', true);
         button.disabled = false;
       }
     }));
   }
-  async function loadProfileAndEntries(user) {
+  async function loadProfileAndEntries(user, options = {}) {
+    const preservePanel = options.preservePanel === true;
     currentUser = user;
     hideLegacyOrganizerLogin();
     $('playerSignIn')?.classList.add('hidden');
@@ -122,6 +123,7 @@
       const logout = document.createElement('button'); logout.type = 'button'; logout.id = 'organizerGlobalSignOut'; logout.className = 'danger'; logout.textContent = 'Wyloguj z konta'; logout.addEventListener('click', signOut); adminHeading.appendChild(logout);
     }
     hideLegacyOrganizerLogin();
+    if (preservePanel) return;
     if (isOrganizer) {
       await window.verifyRefereePermission();
     } else {
@@ -201,6 +203,26 @@
     try { const {error}=await client.auth.updateUser({password:pw}); if(error)throw error; f.reset(); say('playerAccountFeedback','Hasło zostało zmienione.'); }
     catch(err){say('playerAccountFeedback',err.message||'Nie udało się zmienić hasła.',true)} finally{if(btn)btn.disabled=false}
   });
+  $('playerDeleteAccount')?.addEventListener('click', async () => {
+    if (!currentUser) return;
+    const confirmation = prompt('Trwałe usunięcie konta jest nieodwracalne. Wpisz USUŃ, aby potwierdzić.');
+    if (confirmation !== 'USUŃ') return;
+    const button = $('playerDeleteAccount');
+    if (button) button.disabled = true;
+    say('Usuwanie konta i anonimizowanie historii turniejów...');
+    try {
+      const { data, error } = await client.functions.invoke('delete-player-account', { body: { action: 'self' } });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.message || 'Nie udało się usunąć konta.');
+      await client.auth.signOut();
+      displaySignedOut('Konto zostało trwale usunięte. Wyniki turniejów pozostawiono w formie anonimowej.');
+      window.openPanel('homePanel');
+    } catch (err) {
+      say(err.message || 'Nie udało się usunąć konta.', true);
+      if (button) button.disabled = false;
+    }
+  });
+
   // Stary przycisk wylogowania zawodnika korzysta z tej samej sesji co organizator.
   $('playerSignOut')?.addEventListener('click', signOut);
   client.auth.onAuthStateChange((_event, session) => {
