@@ -56,6 +56,6 @@ To pierwszy, bezpieczny etap porządkowania: wydzielono wspólną inicjalizację
 4. Zatwierdź i wypchnij zmiany.
 5. Po wdrożeniu sprawdź logowanie, bazę zawodników, dodawanie zawodnika, edycję profilu i zmianę hasła.
 
-Klub jest polem tekstowym opcjonalnym. Dotychczasowe wartości klasy zostaną zastąpione wartością `Brak` w trakcie migracji. Zawodnik może edytować swój profil i hasło. Organizator może edytować profil, archiwizować go oraz wysłać link resetowania hasła (nie ma dostępu do aktualnego hasła).
+Klub jest polem tekstowym opcjonalnym. Dotychczasowe wartości klasy zostaną zastąpione wartością `Brak` w trakcie migracji. Zawodnik może edytować swój profil i hasło. Organizator może edytować profil, archiwizować go, powiązać profil z istniejącym kontem po e-mailu oraz wysłać link resetowania hasła (nie ma dostępu do aktualnego hasła). Powiązanie jest blokowane, jeśli konto ma już inny profil — historia nie jest automatycznie przenoszona.
 
-**Ważne:** migracja SQL jest wymagana przed wdrożeniem nowych plików. Nie czyść jeszcze danych testowych ani tabel. Najpierw wykonaj testy funkcjonalne.
+**Ważne:** migracja SQL jest wymagana przed wdrożeniem nowych plików. Nie czyść jeszcze danych testowych ani tabel. Najpierw wykonaj testy funkcjonalne. Migracja zachowuje istniejącą kolumnę `club_name`; nie wymaga zmiany jej nazwy, jeśli już istnieje.

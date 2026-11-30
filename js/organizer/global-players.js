@@ -33,6 +33,7 @@
       const hist=history.length?history.map(r=>`<li>${esc(r.tournament?.name||'Turniej')} — ${esc(({approved:'zatwierdzony',pending:'oczekuje',rejected:'odrzucony'})[r.status]||r.status)}${r.tournament?.tournament_date?' ('+esc(new Date(r.tournament.tournament_date).toLocaleDateString('pl-PL'))+')':''}</li>`).join(''):'<li>Brak historii turniejów.</li>';
       return `<article class="global-player-card" data-id="${esc(p.id)}"><div class="panel-heading"><div><b>${esc(p.first_name)} ${esc(p.last_name)}</b><div class="global-player-meta">Klub: ${esc(p.club_name||'Brak')} · Nick: ${esc(p.nickname||'—')} · ${p.user_id?'Konto powiązane':'Bez konta'} · ${p.is_active?'Aktywny':'Archiwalny'}</div></div><div class="global-player-actions"><button type="button" class="secondary" data-action="reset" data-id="${esc(p.id)}" ${p.user_id?'':'disabled'}>Wyślij reset hasła</button><button type="button" class="${p.is_active?'danger':'secondary'}" data-action="toggle" data-id="${esc(p.id)}">${p.is_active?'Archiwizuj':'Przywróć'}</button></div></div>
       <details><summary>Edytuj dane zawodnika</summary><form class="registration-form global-edit-form" data-id="${esc(p.id)}"><label>Imię<input name="first_name" required maxlength="80" value="${esc(p.first_name)}"></label><label>Nazwisko<input name="last_name" required maxlength="80" value="${esc(p.last_name)}"></label><label>Klub<input name="club_name" maxlength="80" value="${esc(p.club_name||'')}"></label><label>Nick<input name="nickname" maxlength="40" value="${esc(p.nickname||'')}"></label><button type="submit">Zapisz zmiany</button></form></details>
+      ${p.user_id?'':`<details><summary>Powiąż z istniejącym kontem</summary><form class="registration-form global-link-form" data-id="${esc(p.id)}"><label>Adres e-mail konta zawodnika<input type="email" name="email" required autocomplete="off" placeholder="zawodnik@example.com"></label><button type="submit">Powiąż konto</button></form></details>`}
       <details><summary>Historia turniejów (${history.length})</summary><ul>${hist}</ul></details></article>`;
     }).join(''):'<p>Nie znaleziono zawodników.</p>';
   }
@@ -49,6 +50,17 @@
     const id=f.dataset.id,values={first_name:f.elements.first_name.value.trim(),last_name:f.elements.last_name.value.trim(),club_name:f.elements.club_name.value.trim()||'Brak',nickname:f.elements.nickname.value.trim()||null,updated_at:new Date().toISOString()};
     try{const {error}=await db.from('players').update(values).eq('id',id);if(error)throw error;await loadGlobalPlayers();}
     catch(err){alert('Nie udało się zapisać zawodnika: '+(err.message||err));}finally{if(btn)btn.disabled=false;}
+  });
+  $('globalPlayerList')?.addEventListener('submit',async e=>{
+    const f=e.target.closest('.global-link-form');if(!f)return;e.preventDefault();
+    const btn=f.querySelector('button[type="submit"]');if(btn)btn.disabled=true;
+    try{
+      const {data,error}=await db.rpc('admin_link_player_account',{p_player_id:f.dataset.id,p_email:f.elements.email.value.trim()});
+      if(error)throw error;
+      if(!data?.success)throw new Error(data?.message||'Nie udało się powiązać konta.');
+      alert('Konto zostało powiązane z profilem zawodnika.');await loadGlobalPlayers();
+    }catch(err){alert('Nie udało się powiązać konta: '+(err.message||err));}
+    finally{if(btn)btn.disabled=false;}
   });
   $('globalPlayerList')?.addEventListener('click',async e=>{
     const b=e.target.closest('button[data-action]');if(!b)return;const p=allPlayers.find(x=>x.id===b.dataset.id);if(!p)return;
