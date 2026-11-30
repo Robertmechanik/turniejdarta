@@ -50,7 +50,7 @@
     isOrganizer = await checkOrganizerRole();
     $('switchOrganizerMode')?.classList.toggle('hidden', !isOrganizer);
     const { data: profile, error: profileError } = await client.from('players')
-      .select('id,first_name,last_name,class_name,nickname,is_active')
+      .select('id,first_name,last_name,club_name,nickname,is_active')
       .eq('user_id', user.id).maybeSingle();
     if (profileError) {
       say('playerAccountFeedback', 'Zalogowano, ale nie udało się pobrać profilu: ' + profileError.message, true);
@@ -62,7 +62,8 @@
         : '<p>Brak przypisanego profilu zawodnika. Skontaktuj się z organizatorem.</p>';
       $('myTournamentList').innerHTML = '<p>Brak powiązanych zgłoszeń.</p>';
     } else {
-      $('playerProfileSummary').innerHTML = `<p><b>${escapeHtml(profile.first_name)} ${escapeHtml(profile.last_name)}</b></p><p>Klasa: ${escapeHtml(profile.class_name || '—')}</p><p>Nick: ${escapeHtml(profile.nickname || '—')}</p><p>Status: ${profile.is_active ? 'Aktywny' : 'Nieaktywny'}</p>`;
+      $('playerProfileSummary').innerHTML = `<p><b>${escapeHtml(profile.first_name)} ${escapeHtml(profile.last_name)}</b></p><p>Klub: ${escapeHtml(profile.club_name || 'Brak')}</p><p>Nick: ${escapeHtml(profile.nickname || '—')}</p><p>Status: ${profile.is_active ? 'Aktywny' : 'Nieaktywny'}</p>`;
+      const pf = $('playerProfileEditForm'); if (pf) { pf.elements.first_name.value = profile.first_name || ''; pf.elements.last_name.value = profile.last_name || ''; pf.elements.club_name.value = profile.club_name || ''; pf.elements.nickname.value = profile.nickname || ''; }
       const { data: regs, error: regError } = await client.from('registrations')
         .select('id,status,submitted_at,tournament:tournaments(id,name,status,tournament_date)')
         .eq('player_id', profile.id).order('submitted_at', { ascending: false });
@@ -121,7 +122,7 @@
     try {
       const { data, error } = await client.auth.signUp({ email, password, options: { data: {
         first_name: first, last_name: last, nickname: f.elements.nickname.value.trim() || null,
-        class_name: f.elements.class_name.value.trim() || null
+        club_name: f.elements.club_name.value.trim() || 'Brak'
       }}});
       if (error) throw error;
       if (data.session) await loadProfileAndEntries(data.user);
@@ -142,6 +143,21 @@
     say('playerAccountFeedback','Wysyłanie linku do zmiany hasła...');
     const {error}=await client.auth.resetPasswordForEmail(email);
     say('playerAccountFeedback',error ? error.message : 'Jeśli konto istnieje, wysłaliśmy link do zmiany hasła.');
+  });
+  $('playerProfileEditForm')?.addEventListener('submit', async e => {
+    e.preventDefault(); const f=e.currentTarget, btn=f.querySelector('button[type="submit"]');
+    if (!currentUser) return; if(btn)btn.disabled=true; say('playerAccountFeedback','Zapisywanie profilu...');
+    try { const values={first_name:f.elements.first_name.value.trim(),last_name:f.elements.last_name.value.trim(),club_name:f.elements.club_name.value.trim()||'Brak',nickname:f.elements.nickname.value.trim()||null};
+      const {error}=await client.from('players').update(values).eq('user_id',currentUser.id); if(error)throw error;
+      await loadProfileAndEntries(currentUser); say('playerAccountFeedback','Profil został zaktualizowany.');
+    } catch(err){say('playerAccountFeedback',err.message||'Nie udało się zapisać profilu.',true)} finally{if(btn)btn.disabled=false}
+  });
+  $('playerPasswordForm')?.addEventListener('submit', async e => {
+    e.preventDefault(); const f=e.currentTarget, btn=f.querySelector('button[type="submit"]'); const pw=f.elements.password.value;
+    if(pw.length<8 || pw!==f.elements.confirmPassword.value){say('playerAccountFeedback','Hasła muszą być identyczne i mieć co najmniej 8 znaków.',true);return}
+    if(btn)btn.disabled=true; say('playerAccountFeedback','Zmiana hasła...');
+    try { const {error}=await client.auth.updateUser({password:pw}); if(error)throw error; f.reset(); say('playerAccountFeedback','Hasło zostało zmienione.'); }
+    catch(err){say('playerAccountFeedback',err.message||'Nie udało się zmienić hasła.',true)} finally{if(btn)btn.disabled=false}
   });
   // Stary przycisk wylogowania zawodnika korzysta z tej samej sesji co organizator.
   $('playerSignOut')?.addEventListener('click', signOut);

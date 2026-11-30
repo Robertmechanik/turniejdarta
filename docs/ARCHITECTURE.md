@@ -78,3 +78,8 @@ Zmiany funkcji `submit_registration` wymagają najpierw ustalenia, jak obsłuży
 ## Zasada bezpieczeństwa zmian
 
 Najpierw zmiany kodu bez zmian bazy. Każda migracja SQL musi być osobnym etapem, z kopią, kontrolą zależności i testem na koncie zawodnika oraz organizatora.
+
+
+## Profil i baza zawodników
+
+`players.club_name` jest opcjonalną nazwą klubu w formie tekstowej. Profil jest niezależny od pojedynczego zgłoszenia turniejowego. Usunięcie zawodnika z turnieju usuwa wyłącznie rekord `registrations`; archiwizacja profilu ustawia `is_active=false`, nie kasuje historii. Zmiana hasła odbywa się przez Supabase Auth po zalogowaniu, a organizator może wysłać standardowy link resetowania hasła.

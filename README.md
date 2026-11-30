@@ -46,3 +46,16 @@ GitHub Pages: branch `main`, katalog `/(root)`. Plik startowy musi nazywać się
 ## Etap przebudowy
 
 To pierwszy, bezpieczny etap porządkowania: wydzielono wspólną inicjalizację Supabase i uporządkowano katalogi. Logika turniejowa pozostaje na razie w jednym pliku, aby nie zmieniać jej zachowania przed testami. Kolejne etapy będą rozdzielać usługi danych, logikę turniejową i interfejs.
+
+
+## Aktualizacja: klub i baza zawodników (30.11.2026)
+
+1. W Supabase wykonaj kopię zapasową projektu.
+2. Otwórz SQL Editor i uruchom plik `sql/2026-11-30_klub_baza_zawodnikow.sql`.
+3. Dopiero po poprawnym zakończeniu SQL skopiuj pliki z paczki do repozytorium GitHub, zachowując strukturę folderów. Nie usuwaj własnego `logo.png` ani konfiguracji, jeśli różni się od tej w paczce.
+4. Zatwierdź i wypchnij zmiany.
+5. Po wdrożeniu sprawdź logowanie, bazę zawodników, dodawanie zawodnika, edycję profilu i zmianę hasła.
+
+Klub jest polem tekstowym opcjonalnym. Dotychczasowe wartości klasy zostaną zastąpione wartością `Brak` w trakcie migracji. Zawodnik może edytować swój profil i hasło. Organizator może edytować profil, archiwizować go oraz wysłać link resetowania hasła (nie ma dostępu do aktualnego hasła).
+
+**Ważne:** migracja SQL jest wymagana przed wdrożeniem nowych plików. Nie czyść jeszcze danych testowych ani tabel. Najpierw wykonaj testy funkcjonalne.

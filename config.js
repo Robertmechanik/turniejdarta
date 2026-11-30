@@ -7,7 +7,6 @@ window.TURNIEJ_CONFIG = {
 
   databaseConnected: false,
 
-  refereePinDemo: '1234',
 
   supabase: {
     url: 'https://ovrvtjzveeemolexlzyr.supabase.co',
