@@ -48,8 +48,21 @@
   $('globalPlayerList')?.addEventListener('submit',async e=>{
     const f=e.target.closest('.global-edit-form');if(!f)return;e.preventDefault();const btn=f.querySelector('button[type="submit"]');if(btn)btn.disabled=true;
     const id=f.dataset.id,values={first_name:f.elements.first_name.value.trim(),last_name:f.elements.last_name.value.trim(),club_name:f.elements.club_name.value.trim()||'Brak',nickname:f.elements.nickname.value.trim()||null,updated_at:new Date().toISOString()};
-    try{const {error}=await db.from('players').update(values).eq('id',id);if(error)throw error;await loadGlobalPlayers();}
-    catch(err){alert('Nie udało się zapisać zawodnika: '+(err.message||err));}finally{if(btn)btn.disabled=false;}
+    try{
+      const {data,error}=await db.rpc('admin_update_player_profile',{
+        p_player_id:id,
+        p_first_name:values.first_name,
+        p_last_name:values.last_name,
+        p_club_name:values.club_name,
+        p_nickname:values.nickname
+      });
+      if(error)throw error;
+      if(!data?.success)throw new Error(data?.message||'Nie udało się zapisać zawodnika.');
+      say('Dane zawodnika zostały zapisane.');
+      await loadGlobalPlayers();
+    }
+    catch(err){alert('Nie udało się zapisać zawodnika: '+(err.message||err));}
+    finally{if(btn)btn.disabled=false;}
   });
   $('globalPlayerList')?.addEventListener('submit',async e=>{
     const f=e.target.closest('.global-link-form');if(!f)return;e.preventDefault();

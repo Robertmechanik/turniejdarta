@@ -59,3 +59,8 @@ To pierwszy, bezpieczny etap porządkowania: wydzielono wspólną inicjalizację
 Klub jest polem tekstowym opcjonalnym. Dotychczasowe wartości klasy zostaną zastąpione wartością `Brak` w trakcie migracji. Zawodnik może edytować swój profil i hasło. Organizator może edytować profil, archiwizować go, powiązać profil z istniejącym kontem po e-mailu oraz wysłać link resetowania hasła (nie ma dostępu do aktualnego hasła). Powiązanie jest blokowane, jeśli konto ma już inny profil — historia nie jest automatycznie przenoszona.
 
 **Ważne:** migracja SQL jest wymagana przed wdrożeniem nowych plików. Nie czyść jeszcze danych testowych ani tabel. Najpierw wykonaj testy funkcjonalne. Migracja zachowuje istniejącą kolumnę `club_name`; nie wymaga zmiany jej nazwy, jeśli już istnieje.
+
+
+## Aktualizacja v3 – edycja imienia i nazwiska oraz widok profilu
+
+Przed podmianą plików uruchom w Supabase SQL Editor dodatkowy skrypt `sql/2026-11-30_edytuj_dane_zawodnika.sql`. Następnie wgraj pliki z paczki, zachowując strukturę katalogów. Skrypt dodaje bezpieczną funkcję RPC dla organizatora; nie zmienia historii turniejów. W panelu zawodnika karta „Twoje dane” pokazuje imię i nazwisko, klub, nick oraz e-mail konta.

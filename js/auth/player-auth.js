@@ -62,7 +62,7 @@
         : '<p>Brak przypisanego profilu zawodnika. Skontaktuj się z organizatorem.</p>';
       $('myTournamentList').innerHTML = '<p>Brak powiązanych zgłoszeń.</p>';
     } else {
-      $('playerProfileSummary').innerHTML = `<p><b>${escapeHtml(profile.first_name)} ${escapeHtml(profile.last_name)}</b></p><p>Klub: ${escapeHtml(profile.club_name || 'Brak')}</p><p>Nick: ${escapeHtml(profile.nickname || '—')}</p><p>Status: ${profile.is_active ? 'Aktywny' : 'Nieaktywny'}</p>`;
+      $('playerProfileSummary').innerHTML = `<div class="player-profile-details"><h4>Twoje dane</h4><dl><div><dt>Imię i nazwisko</dt><dd>${escapeHtml(profile.first_name)} ${escapeHtml(profile.last_name)}</dd></div><div><dt>Klub</dt><dd>${escapeHtml(profile.club_name || 'Brak')}</dd></div><div><dt>Nick</dt><dd>${escapeHtml(profile.nickname || '—')}</dd></div><div><dt>Adres e-mail</dt><dd>${escapeHtml(user.email || '—')}</dd></div></dl><p class="profile-status">Status profilu: ${profile.is_active ? 'Aktywny' : 'Nieaktywny'}</p></div>`;
       const pf = $('playerProfileEditForm'); if (pf) { pf.elements.first_name.value = profile.first_name || ''; pf.elements.last_name.value = profile.last_name || ''; pf.elements.club_name.value = profile.club_name || ''; pf.elements.nickname.value = profile.nickname || ''; }
       const { data: regs, error: regError } = await client.from('registrations')
         .select('id,status,submitted_at,tournament:tournaments(id,name,status,tournament_date)')
